@@ -20,7 +20,7 @@ blst = { version = "0.3.17", default-features = false, features = [
   "portable",
 ] }
 ed25519-dalek = "3.0.0"
-rusqlite = { version = "0.40.2", features = ["bundled"] }
+rusqlite = { version = "0.41.1", features = ["bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.151", features = [
   "float_roundtrip",

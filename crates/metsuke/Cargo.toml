@@ -10,7 +10,7 @@ repository.workspace = true
 [dependencies]
 gethostname = "1"
 metsuke-wire = { path = "../metsuke-wire" }
-rusqlite = { version = "0.40.2", features = ["bundled"] }
+rusqlite = { version = "0.41.1", features = ["bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.151", features = ["float_roundtrip"] }
 thiserror = "2.0.20"
