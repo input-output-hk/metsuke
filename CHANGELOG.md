@@ -8,7 +8,11 @@ why. `metsuke-wire` is not released and does not appear.
 
 ### Unreleased
 
-Nothing since 0.2.1.
+- Dependencies carrying RustSec advisories are updated: rustls 0.23.48
+  (Dependabot #1–#3), rustls-webpki 0.103.17, webpki-roots 1.0.12,
+  curve25519-dalek 5.1.0, zstd 0.13.6 with zstd-safe 7.4.2 and zstd-sys 2.2.0,
+  and rusqlite 0.41.1 for libsqlite3-sys 0.39.1. The pinned advisory database
+  is current again (2026-12-04), which is how these were found.
 
 ### 0.2.1 — 2026-09-11
 
@@ -67,6 +71,11 @@ deploy the release and the tag only a name for it, so this entry precedes a
 
 ### Unreleased
 
+- Dependencies carrying RustSec advisories are updated: rustls 0.23.48
+  (Dependabot #1–#3), rustls-webpki 0.103.17, webpki-roots 1.0.12, url 2.5.9,
+  ctutils 0.4.8, curve25519-dalek 5.1.0, zstd 0.13.6 with zstd-safe 7.4.2 and
+  zstd-sys 2.2.0, and libsqlite3-sys 0.39.1. The pinned advisory database is
+  current again (2026-12-04), which is how these were found.
 - The roster is read from `cardano-cli <era> query ledger-state`, since the
   leios rc-2026w49 node refuses `query pool-state` as needing
   NodeToClientV_23. `query` keeps only the ledger's pool state, and its answer
@@ -124,7 +133,11 @@ act on. Nothing had shipped, so nobody had to.
 
 ### Unreleased
 
-Nothing since 0.2.0.
+- Dependencies carrying RustSec advisories are updated: rustls 0.23.48
+  (Dependabot #1–#3), rustls-webpki 0.103.17, webpki-roots 1.0.12,
+  curve25519-dalek 5.1.0, zstd 0.13.6 with zstd-safe 7.4.2 and zstd-sys 2.2.0,
+  and libsqlite3-sys 0.39.1. The pinned advisory database is current again
+  (2026-12-04), which is how these were found.
 
 ### 0.2.0 — 2026-09-07
 
