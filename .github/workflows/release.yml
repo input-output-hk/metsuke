@@ -75,10 +75,10 @@ jobs:
               ;;
           esac
 
-          # This arch's jobset aggregate, then each build and the check beside
+          # This arch's jobset aggregate, then each build and the gate beside
           # it that it links nothing, which is the whole of what static means
           # to an operator dropping one on a host whose libc is not ours. A
-          # check takes its name off the package's, and
+          # gate takes its name off the package's, and
           # checks.release-workflow holds both names to outputs this flake has.
           #
           # An aggregate is built only where every constituent was, so its
@@ -93,7 +93,7 @@ jobs:
           # aarch64 builds that nothing here publishes.
           attrs=".#hydraJobs.required-x86_64-linux"
           for package in $packages; do
-            attrs="$attrs .#$package .#checks.x86_64-linux.${package#metsuke-}"
+            attrs="$attrs .#$package .#hydraJobs.gates.x86_64-linux.${package#metsuke-}"
           done
 
           # Resolved before the deadline is set, so the wait below is a wait on
@@ -127,7 +127,7 @@ jobs:
             # nothing else, so an asset is the bytes Hydra built. A gap in the
             # cache stops the release rather than being filled in here by a
             # build nothing has checked.
-            nix build --builders "" --max-jobs 0 -L --no-link ".#checks.x86_64-linux.${package#metsuke-}"
+            nix build --builders "" --max-jobs 0 -L --no-link ".#hydraJobs.gates.x86_64-linux.${package#metsuke-}"
             out=$(nix build --builders "" --max-jobs 0 -L --no-link --print-out-paths ".#$package")
             # The asset keeps the flake's own name for the build, which is the
             # name a deployment serves the same build under and the name

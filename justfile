@@ -29,7 +29,7 @@ vm:
 e2e:
     @nu scripts/report.nu e2e
 
-# clippy, treefmt, audit, deny and the sandboxed test builds.
+# treefmt, clippy, deny, audit, this system's nix checks, then each binary crate's suite alone.
 check:
     @nu scripts/report.nu check
 
