@@ -79,6 +79,47 @@ fn the_infinity_verification_key_is_refused() {
     assert!(refused.is_err(), "infinity is not a key");
 }
 
+/// The key the leios demo devnet's pool1 registers, in the two encodings: as
+/// rc-2026w49's ledger answers it, and as an agent holding its signing key
+/// sends it. Both recorded, from the devnet and from nix/e2e-test.nix.
+const REGISTERED: &str = "0e23eff571532a2e0542b2f7a4e8ae59c1dc40aafdec0ce3a3e2d36d0240e1bbb02d417f56388cd44bd553679e6c6dc40173b5c7dcb94ba6f08a1ba20796d0c243ea2a5e913a8dd0dfce27822405b2daa53c60557645d9320908690e888eefcf189ae3dafcacf645fe57e3dd24307a9542c3bc887b0c7f4bf5c0ab2496ed57e31dbf988aa6c220210d68f4427434ad0b0f7318d743af6b50b8b1cf379a56ff849594019733e24467304dbc04864f0ffe8a96ba2b0251b09f0ae64e5a0b1538a6";
+const SENT: &str = "ae23eff571532a2e0542b2f7a4e8ae59c1dc40aafdec0ce3a3e2d36d0240e1bbb02d417f56388cd44bd553679e6c6dc40173b5c7dcb94ba6f08a1ba20796d0c243ea2a5e913a8dd0dfce27822405b2daa53c60557645d9320908690e888eefcf";
+
+/// What the roster's lookup rests on: the key the chain lists and the key a
+/// submission carries are compared as points, not as bytes.
+#[test]
+fn a_registered_key_is_the_key_a_submission_carries() {
+    let registered = LeiosPublicKey::from_registered(&hex::decode(REGISTERED).unwrap()).unwrap();
+    let sent = LeiosPublicKey::from_bytes(&hex::decode(SENT).unwrap()).unwrap();
+
+    assert_eq!(registered, sent);
+}
+
+/// The roster's length alone does not make bytes uncompressed: blst reads the
+/// compression flag too, so a compressed key padded out is not a key.
+#[test]
+fn a_compressed_key_padded_to_the_registered_length_is_refused() {
+    let mut padded = [0u8; 192];
+    padded[..96].copy_from_slice(&hex::decode::<96>(SENT).unwrap());
+
+    let refused = LeiosPublicKey::from_registered(&padded);
+
+    assert!(
+        refused.is_err(),
+        "a compressed point is not an uncompressed one"
+    );
+}
+
+#[test]
+fn the_infinity_registered_key_is_refused() {
+    let mut infinity = [0u8; 192];
+    infinity[0] = 0x40;
+
+    let refused = LeiosPublicKey::from_registered(&infinity);
+
+    assert!(refused.is_err(), "infinity is not a key");
+}
+
 #[test]
 fn the_infinity_signature_is_refused() {
     let mut infinity = [0u8; 48];

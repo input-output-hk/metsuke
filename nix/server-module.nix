@@ -38,7 +38,7 @@ let
       cfg.roster.cardanoCli
     ];
     text = ''
-      answer="$STATE_DIRECTORY/pool-state.json"
+      answer="$STATE_DIRECTORY/query-answer.json"
       metsuke-roster query ${lib.escapeShellArg cfg.roster.era} \
         --socket-path ${lib.escapeShellArg cfg.roster.socketPath} \
         ${
