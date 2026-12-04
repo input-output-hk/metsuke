@@ -46,6 +46,17 @@
       imports = [
         inputs.treefmt-nix.flakeModule
         inputs.git-hooks.flakeModule
+        # `gates`: the Rust lints and suites as sandboxed derivations, and the
+        # static release builds. Hydra builds them on every commit; nothing
+        # local does. `just check` runs the same lints and suites with cargo in
+        # the devShell, where they are incremental, and a static build is only
+        # wanted by a release, which takes Hydra's. Transposed to `self.gates`
+        # so the jobs below can reach it the way they reach `self.checks`.
+        (flake-parts.lib.mkTransposedPerSystemModule {
+          name = "gates";
+          option = lib.mkOption { type = lib.types.lazyAttrsOf lib.types.package; };
+          file = ./flake.nix;
+        })
       ];
 
       flake.hydraJobs =
@@ -71,6 +82,7 @@
 
             packages = lib.genAttrs systems (system: removeAttrs self.packages.${system} [ "default" ]);
             checks = lib.genAttrs systems (system: self.checks.${system});
+            gates = lib.genAttrs systems (system: self.gates.${system});
             devShells = lib.genAttrs systems (system: self.devShells.${system});
           };
 
@@ -235,7 +247,7 @@
                 };
             }).optionsCommonMark;
 
-          # Tests run once, in checks.test. Crane defaults doCheck to true,
+          # Tests run once, in gates.test. Crane defaults doCheck to true,
           # which would run the suite again inside each binary.
           binaryArgs = {
             inherit cargoArtifacts version;
@@ -244,7 +256,7 @@
             METSUKE_REV = buildRev;
           };
 
-          # What the suites reach for beside the crates: `checks.test` says why
+          # What the suites reach for beside the crates: `gates.test` says why
           # each is here. Every way the suite is run needs them: the sandboxed
           # checks, a per-crate run, and `just test` in the devShell.
           suiteTools = [
@@ -635,9 +647,10 @@
             default = config.packages.metsuke;
           };
 
+          # What nix alone can check: generated files, module evaluations, the
+          # two nu tools and the pins. The packages themselves are Hydra's
+          # `packages` job; building them here as well added nothing but time.
           checks = {
-            inherit (config.packages) metsuke metsuke-server metsuke-fetch;
-
             allowlist = (import ./nix/allowlist.nix { inherit pkgs; }).tests;
 
             roster = (import ./nix/roster.nix { inherit pkgs; }).tests;
@@ -654,14 +667,6 @@
               server = config.packages.metsuke-server;
               roster = config.packages.metsuke-roster;
             };
-
-            static-x86_64-linux = linksNothing "metsuke" config.packages.metsuke-static-x86_64-linux;
-            static-aarch64-linux = linksNothing "metsuke" config.packages.metsuke-static-aarch64-linux;
-
-            # The fetch tool is handed out the same way and so has to be static
-            # for the same reason: a developer's host is not ours either.
-            fetch-static-x86_64-linux = linksNothing "metsuke-fetch" config.packages.metsuke-fetch-static-x86_64-linux;
-            fetch-static-aarch64-linux = linksNothing "metsuke-fetch" config.packages.metsuke-fetch-static-aarch64-linux;
 
             # Two locks name the same Leios tag: this one is what
             # scripts/record-scrape-fixtures.sh records against, devnet's is
@@ -859,9 +864,9 @@
                     exit 1
                     ;;
                 esac
-                # It builds the linksNothing check beside each build, taking
+                # It builds the linksNothing gate beside each build, taking
                 # that name off the package's own.
-                case " ${toString (builtins.attrNames config.checks)} " in
+                case " ${toString (builtins.attrNames config.gates)} " in
                   *" ''${name#metsuke-} "*) ;;
                   *)
                     echo "the release workflow publishes $name with no check that it links nothing"
@@ -871,6 +876,18 @@
               done
               touch $out
             '';
+          };
+
+          gates = {
+            static-x86_64-linux = linksNothing "metsuke" config.packages.metsuke-static-x86_64-linux;
+            static-aarch64-linux = linksNothing "metsuke" config.packages.metsuke-static-aarch64-linux;
+
+            # The fetch tool is handed out the same way and so has to be static
+            # for the same reason: a developer's host is not ours either.
+            fetch-static-x86_64-linux = linksNothing "metsuke-fetch" config.packages.metsuke-fetch-static-x86_64-linux;
+            fetch-static-aarch64-linux = linksNothing "metsuke-fetch" config.packages.metsuke-fetch-static-aarch64-linux;
+
+            treefmt = config.treefmt.build.check self;
 
             clippy = craneLib.cargoClippy (
               commonArgs
@@ -910,6 +927,8 @@
 
           treefmt = {
             projectRootFile = "flake.nix";
+            # A gate instead, beside clippy; `just check` runs `treefmt --ci`.
+            flakeCheck = false;
             programs = {
               rustfmt.enable = true;
               nixfmt.enable = true;
@@ -922,8 +941,8 @@
             };
           };
 
-          # The sandboxed hook run cannot vendor crates for clippy; checks.clippy
-          # and checks.treefmt already cover both hooks hermetically.
+          # The sandboxed hook run cannot vendor crates for clippy; gates.clippy
+          # and gates.treefmt already cover both hooks hermetically.
           pre-commit.check.enable = false;
           pre-commit.settings.hooks = {
             treefmt.enable = true;
@@ -996,6 +1015,9 @@
             # instrumented binaries; the nixpkgs toolchain ships them apart.
             LLVM_COV = "${pkgs.rustc.llvmPackages.llvm}/bin/llvm-cov";
             LLVM_PROFDATA = "${pkgs.rustc.llvmPackages.llvm}/bin/llvm-profdata";
+
+            # The database gates.audit reads, for `just check`'s audit.
+            METSUKE_ADVISORY_DB = "${inputs.advisory-db}";
 
             shellHook = config.pre-commit.installationScript;
           };

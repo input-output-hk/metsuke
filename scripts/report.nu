@@ -61,6 +61,17 @@ def show-tail [log: string, count: int] {
   open --raw $log | lines | last $count | each {|line| print $"    ($line)" }
 }
 
+# The last `count` lines of a log matching `pattern`, or its tail where none
+# do: a failure the pattern misses still has to say something.
+def show-errors [log: string, pattern: string, count: int] {
+  let errors = open --raw $log | lines | where ($it =~ $pattern)
+  if ($errors | is-not-empty) {
+    $errors | last $count | each {|line| print $"  ($line)" }
+  } else {
+    show-tail $log 30
+  }
+}
+
 # ---------------------------------------------------------------- cargo test
 
 # `Running tests/foo.rs (…/deps/foo-4f92e547080e9c9f)` → the target plus a
@@ -139,12 +150,7 @@ def report-cargo [run: record, table_view: bool]: nothing -> int {
   # print a green zero.
   if ($rows | is-empty) {
     print "BUILD FAILED: no test ran"
-    let errors = $lines | where ($it | str starts-with "error")
-    if ($errors | is-not-empty) {
-      $errors | each {|line| print $"  ($line)" }
-    } else {
-      show-tail $run.log 30
-    }
+    show-errors $run.log '^error' 40
     print $"  log: ($run.log)"
     return 1
   }
@@ -213,12 +219,7 @@ def report-vm [run: record, table_view: bool]: nothing -> int {
   if not $run.ok {
     print "VM TEST FAILED"
     # The driver's own error, which is the line that names the failing assert.
-    let errors = $lines | where ($it =~ 'Traceback|error:|AssertionError|Test failed')
-    if ($errors | is-not-empty) {
-      $errors | last 15 | each {|line| print $"  ($line)" }
-    } else {
-      show-tail $run.log 30
-    }
+    show-errors $run.log 'Traceback|error:|AssertionError|Test failed' 15
     print $"  log: ($run.log)"
     return 1
   }
@@ -235,25 +236,45 @@ def report-vm [run: record, table_view: bool]: nothing -> int {
   0
 }
 
-# ------------------------------------------------------------- flake check
+# --------------------------------------------------------------------- check
 
-def report-check [run: record]: nothing -> int {
-  let lines = open --raw $run.log | lines
-  let checked = $lines | parse -r 'checking derivation (?<check>checks\.[^\s.]+\.(?<name>\S+))\.\.\.'
+# nix's own errors and the builder output it quotes, and what cargo, clippy and
+# the two cargo plugins call an error.
+const ERROR_LINES = '^error|error:|failed with exit code|^\s+> |^warning: '
 
-  if not $run.ok {
-    print "FLAKE CHECK FAILED"
-    $lines
-      | where ($it =~ 'error:|failed with exit code|^\s+> ')
-      | last 25
-      | each {|line| print $"  ($line)" }
-    print $"  log: ($run.log)"
+# A failed step's own account of itself: a cargo suite's failing tests and their
+# assertions, as `just test` reports them, or the error lines of anything else.
+def explain [run: record] {
+  if $run.suite {
+    cargo-failures (open --raw $run.log | lines) | each {|failure|
+      print $"    ($failure.test)"
+      $failure.detail | each {|line| print $"        ($line | str trim)" }
+    }
+    # A suite that failed to build has no failing test to name.
+    if (cargo-rows (open --raw $run.log | lines) | is-empty) {
+      show-errors $run.log $ERROR_LINES 25
+    }
+  } else {
+    show-errors $run.log $ERROR_LINES 25
+  }
+}
+
+def report-check [runs: table, took: duration]: nothing -> int {
+  let failed = $runs | where not ok
+  if ($failed | is-not-empty) {
+    print $"CHECK FAILED: ($failed | get step | str join ', ')"
+    $failed | each {|run|
+      print $"  ($run.step):"
+      explain $run
+      print $"    log: ($run.log)"
+    }
     return 1
   }
-
-  # The names of the checks that passed are not something anyone acts on.
-  print $"ok: ($checked | length) derivations checked in (secs $run.took)s"
-  print $"  log: ($run.log)"
+  let rows = $runs | each {|run| {step: $run.step, secs: (secs $run.took)} }
+  # Wall time, not the sum: the steps run side by side.
+  print $"ok: ($runs | length) steps in (secs $took)s"
+  print $"  slowest: (slowest $rows step 3)"
+  print $"  logs: ($LOG_DIR)/check-*.log"
   0
 }
 
@@ -355,8 +376,57 @@ def "main e2e" [--table] {
   exit (report-vm (vm-output $run) $table)
 }
 
-# clippy, treefmt, audit, deny and the sandboxed test builds.
+# The lints and suites Hydra builds as `hydraJobs.gates`, run with the
+# devShell's own tools so they reuse the target dir rather than rebuilding in a
+# sandbox, then the checks only nix can make. Cheapest first, and every step
+# runs past a failure, so one run names everything that is wrong.
+#
+# The static builds are not here: only a release wants them, and the release
+# workflow takes Hydra's.
 def "main check" [] {
-  let run = capture "nix-check" "nix" [flake check -L]
-  exit (report-check $run)
+  # flake.nix pins the advisory database, and the devShell names it, so an
+  # audit here reads the same advisories Hydra's does rather than whatever a
+  # fetch found today.
+  let advisories = $env.METSUKE_ADVISORY_DB?
+  if $advisories == null {
+    error make {msg: "METSUKE_ADVISORY_DB is not set: run this from the devShell (nix develop)"}
+  }
+  # This system's `checks` by name, rather than `nix flake check`, which spends
+  # some thirty seconds evaluating every other output (hydraJobs, packages,
+  # devShells) that this recipe builds none of. Hydra evaluates those.
+  let system = $"($nu.os-info.arch)-($nu.os-info.name)"
+  let checks = ^nix eval $".#checks.($system)" --apply builtins.attrNames --json
+    | from json
+    | each {|name| $".#checks.($system).($name)" }
+  # One `cargo test` per binary crate, as well as the workspace one `just test`
+  # runs: the workspace build unifies dependency features across members, so a
+  # feature one binary must carry on its own can be supplied by another
+  # (ticket metsuke-b4r). Read off the workspace, so a new binary is covered.
+  let binaries = ^cargo metadata --no-deps --format-version 1
+    | from json
+    | get packages
+    | where {|package| $package.targets | any {|target| "bin" in $target.kind } }
+    | get name
+  # The cargo subcommands by their own binaries, which PATH resolves to the
+  # devShell's. `cargo deny` would look in ~/.cargo/bin first, and run whatever
+  # an earlier `cargo install` left there.
+  let steps = [
+    {step: "treefmt", command: "treefmt", args: [--ci], suite: false}
+    {step: "clippy", command: "cargo-clippy", args: [clippy --workspace --all-targets -- --deny warnings], suite: false}
+    # Advisories are the audit's, against the pinned database; deny's own
+    # advisories check would fetch.
+    {step: "deny", command: "cargo-deny", args: [check bans licenses sources], suite: false}
+    {step: "audit", command: "cargo-audit", args: [audit --no-fetch --db $advisories], suite: false}
+    {step: "nix", command: "nix", args: ([build --no-link -L] ++ $checks), suite: false}
+    ...($binaries | each {|crate|
+      {step: $"test-($crate)", command: "cargo", args: [test --package $crate --no-fail-fast], suite: true}
+    })
+  ]
+  # Side by side: the nix build never touches the target dir, and the cargo
+  # steps that do wait on cargo's own lock rather than corrupting each other.
+  let started = date now
+  let runs = $steps | par-each --keep-order {|step|
+    capture $"check-($step.step)" $step.command $step.args | merge ($step | select step suite)
+  }
+  exit (report-check $runs ((date now) - $started))
 }
