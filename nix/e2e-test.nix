@@ -91,7 +91,17 @@ let
   # the demo's genesis registers for it, both recorded for the reason above.
   # `poolIdRecorded` asserts both against the pinned tree.
   poolIdHex = "eb8865c72876f93e07d3db55c14c03a542afa1ab8ad83065723a3204";
-  leiosKey =
+  # One key in its two encodings. The ledger has written BLS keys uncompressed
+  # since rc-2026w49, so that is what the roster lists; the agent sends the
+  # compressed point, which is half as long and is the same key.
+  leiosKeyRegistered =
+    "0e23eff571532a2e0542b2f7a4e8ae59c1dc40aafdec0ce3a3e2d36d0240e1bb"
+    + "b02d417f56388cd44bd553679e6c6dc40173b5c7dcb94ba6f08a1ba20796d0c2"
+    + "43ea2a5e913a8dd0dfce27822405b2daa53c60557645d9320908690e888eefcf"
+    + "189ae3dafcacf645fe57e3dd24307a9542c3bc887b0c7f4bf5c0ab2496ed57e3"
+    + "1dbf988aa6c220210d68f4427434ad0b0f7318d743af6b50b8b1cf379a56ff84"
+    + "9594019733e24467304dbc04864f0ffe8a96ba2b0251b09f0ae64e5a0b1538a6";
+  leiosKeyWire =
     "ae23eff571532a2e0542b2f7a4e8ae59c1dc40aafdec0ce3a3e2d36d0240e1bb"
     + "b02d417f56388cd44bd553679e6c6dc40173b5c7dcb94ba6f08a1ba20796d0c2"
     + "43ea2a5e913a8dd0dfce27822405b2daa53c60557645d9320908690e888eefcf";
@@ -99,7 +109,7 @@ let
   # The roster is not written here: the timer in the server module queries the
   # guest's own node for it, which is the only thing that shows a deployment
   # ends up with a roster at all. What it produces is asserted against
-  # `poolIdHex` and `leiosKey` below, so the recording still says what a query
+  # `poolIdHex` and `leiosKeyRegistered` below, so the recording still says what a query
   # becomes.
   inherit ((lib.importJSON "${devnetSrc}/config/genesis/shelley-genesis.json")) networkMagic;
 
@@ -349,12 +359,15 @@ let
           }
         done
         # The Leios key the same pool1 registers, as the roster lists it: the
-        # envelope's cborHex is 5860 (CBOR bytes(96)) then the key.
+        # envelope's cborHex is 58c0 (CBOR bytes(192)) then the key.
         registered=$(${pkgs.jq}/bin/jq -r .cborHex ${poolKeys}/bls.vkey)
-        [ "$registered" = "5860${leiosKey}" ] || {
-          echo "nix/e2e-test.nix records 5860${leiosKey}; the pinned tag's is $registered"
+        [ "$registered" = "58c0${leiosKeyRegistered}" ] || {
+          echo "nix/e2e-test.nix records 58c0${leiosKeyRegistered}; the pinned tag's is $registered"
           exit 1
         }
+        # `leiosKeyWire` is checked by the run itself, as the key the agent
+        # sent, and crates/metsuke-wire/tests/leios.rs holds the two encodings
+        # to one point.
         touch $out
       '';
 
@@ -603,10 +616,13 @@ let
 
 
         # The namespaces this node reaches of the ones the shipped agent selects:
-        # one Leios line, which is a start rather than a round (docs/adr/0010), and
-        # both block adoption events, which is why the node forges.
+        # one Leios line, the LeiosDB statistics the kernel reports every ten
+        # seconds whether or not a round runs (docs/adr/0010), and both block
+        # adoption events, which is why the node forges. The prototype's
+        # free-form `Consensus.LeiosKernel.Msg` it reached at start is gone
+        # since rc-2026w49.
         selected = [
-            "Consensus.LeiosKernel.Msg",
+            "Consensus.LeiosKernel.Db",
             "ChainDB.AddBlockEvent.AddedToCurrentChain",
             "Forge.Loop.AdoptedBlock",
         ]
@@ -672,7 +688,7 @@ let
             # poolIdRecorded, so a disagreement here is the query's. The demo
             # registers three pools and the agents here report for one, so this
             # asks about its own rather than about the whole table.
-            assert written["pools"]["${poolIdHex}"] == ["${leiosKey}"], written
+            assert written["pools"]["${poolIdHex}"] == ["${leiosKeyRegistered}"], written
 
             # The position travels with it, and the devnet is past its genesis by
             # the time a query answers.
@@ -759,7 +775,7 @@ let
                 ))
                 signed_by[agent] = head["Metadata"]["vkey"]
             assert len(signed_by["${agentId}"]) == 64, signed_by
-            assert signed_by["${secondAgentId}"] == "${leiosKey}", signed_by
+            assert signed_by["${secondAgentId}"] == "${leiosKeyWire}", signed_by
 
         with subtest("the agent reads the node's journal"):
             # The grant and the child, before any line has to have travelled
@@ -906,10 +922,10 @@ let
                 "systemctl show -p InvocationID --value cardano-node.service"
             ).strip()
             journal = f"journalctl _SYSTEMD_INVOCATION_ID={invocation} -o cat"
-            e2e.wait_until_succeeds(f"{journal} | grep -q Reflection.TracerConfigInfo")
+            e2e.wait_until_succeeds(f"{journal} | grep -q Reflection.TracerInfoConfig")
 
             report = e2e.succeed(
-                f"{journal} | grep '\"ns\":\"Reflection.TracerConfigInfo\"'"
+                f"{journal} | grep '\"ns\":\"Reflection.TracerInfoConfig\"'"
             ).splitlines()
             resolved = json.loads(report[-1])["data"]["conf"]["Options"]
 

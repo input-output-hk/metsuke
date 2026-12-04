@@ -19,7 +19,8 @@ Config structure: the four per-facet lists the upstream docs show (`TraceOptionS
 prototype's node reads. It reads one `TraceOptions` map keyed by namespace prefix, the
 empty key being the root, with `backends`, `severity`, `detail` and `maxFrequency` as
 that key's fields. The proto-devnet demo config is the worked example, and the node
-echoes the map it actually parsed back out as `Reflection.TracerConfigInfo`, so a
+echoes the map it actually parsed back out as `Reflection.TracerConfigInfo`
+(`Reflection.TracerInfoConfig` from leios rc-2026w49), so a
 config's real effect is observable rather than inferred. Namespaces carry no `Node.`
 prefix: the root is `ChainDB`, not `Node.ChainDB`. A namespace the running node has no
 tracer for is reported at startup as `Reflection.TracerConsistencyWarnings` with
