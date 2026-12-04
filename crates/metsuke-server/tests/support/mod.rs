@@ -159,6 +159,15 @@ pub fn test_leios_key(seed: u8) -> SubmissionKey {
     )
 }
 
+/// A Leios key's public half as a roster lists it: uncompressed, the way the
+/// ledger writes it, and not the compressed form `public_key_hex` sends.
+pub fn registered_hex(key: &SubmissionKey) -> String {
+    let SubmissionKey::LeiosKey(key) = key else {
+        panic!("a roster lists Leios keys, and {key:?} is not one");
+    };
+    metsuke_wire::hex::encode(&key.public_key().to_registered())
+}
+
 /// Assemble the headers-and-body pair the intake takes, for the pool the
 /// headers claim. `Attributed::filed` and not `decode`, because a test states
 /// the pair and the pool it is against directly.

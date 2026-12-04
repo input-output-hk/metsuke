@@ -67,7 +67,13 @@ deploy the release and the tag only a name for it, so this entry precedes a
 
 ### Unreleased
 
-Nothing since 0.2.1.
+- The roster is read from `cardano-cli <era> query ledger-state`, since the
+  leios rc-2026w49 node refuses `query pool-state` as needing
+  NodeToClientV_23. `query` keeps only the ledger's pool state, and its answer
+  file names it `pstate` where it was `pool_state`. The prototype layouts are no
+  longer read: rc-2026w49 required a respin, so no chain answers in them.
+- BLS keys in the roster are the 192-byte uncompressed encoding the ledger has
+  written since rc-2026w49. A roster still listing 96-byte keys is refused.
 
 ### 0.2.1 — 2026-09-11
 

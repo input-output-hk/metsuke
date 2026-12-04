@@ -14,9 +14,13 @@ pub const DST: &[u8] = b"METSUKE_SUBMISSION_V1_BLS_SIG_BLS12381G1_XMD:SHA-256_SS
 
 /// Compressed sizes for the minimal-signature-size variant: the public key is
 /// the G2 point and the signature the G1 one, which is the way round Leios
-/// picked (`spsBlsKey.bksKey.blsPubKey` is 96 bytes).
+/// picked. These are what a submission carries.
 pub const PUBLIC_KEY_BYTES: usize = 96;
 pub const SIGNATURE_BYTES: usize = 48;
+
+/// The public key uncompressed, as the ledger has encoded it since leios
+/// rc-2026w49 (`spsBlsKey.bksKey` is 192 bytes), and so as the roster lists it.
+pub const REGISTERED_KEY_BYTES: usize = 192;
 
 /// The 32-byte scalar a `BlsSigningKey_bls12-381-…` TextEnvelope holds.
 pub const SIGNING_KEY_BYTES: usize = 32;
@@ -32,14 +36,27 @@ fn refuse(what: &'static str) -> impl Fn(BLST_ERROR) -> LeiosKeyError {
     move |reason| LeiosKeyError { what, reason }
 }
 
-/// A pool's registered Leios verification key, as `pool-state` reports it.
+/// A pool's Leios verification key. Equality is the point's, so one key read
+/// in either encoding is one key.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LeiosPublicKey(PublicKey);
 
 impl LeiosPublicKey {
-    /// Rejects the infinity point and anything outside the subgroup, which is
-    /// what makes holding one mean something.
+    /// The compressed key a submission carries. Rejects the infinity point and
+    /// anything outside the subgroup, which is what makes holding one mean
+    /// something.
     pub fn from_bytes(bytes: &[u8; PUBLIC_KEY_BYTES]) -> Result<Self, LeiosKeyError> {
+        Self::validated(bytes)
+    }
+
+    /// The uncompressed key the chain registers, under the same checks.
+    pub fn from_registered(bytes: &[u8; REGISTERED_KEY_BYTES]) -> Result<Self, LeiosKeyError> {
+        Self::validated(bytes)
+    }
+
+    /// blst tells the two encodings apart by length and by the compression
+    /// flag, so a compressed key padded to 192 bytes is still refused.
+    fn validated(bytes: &[u8]) -> Result<Self, LeiosKeyError> {
         PublicKey::key_validate(bytes)
             .map(LeiosPublicKey)
             .map_err(refuse("verification key"))
@@ -47,6 +64,11 @@ impl LeiosPublicKey {
 
     pub fn to_bytes(&self) -> [u8; PUBLIC_KEY_BYTES] {
         self.0.to_bytes()
+    }
+
+    /// The key as the chain lists it, for writing a roster from a key in hand.
+    pub fn to_registered(&self) -> [u8; REGISTERED_KEY_BYTES] {
+        self.0.serialize()
     }
 }
 

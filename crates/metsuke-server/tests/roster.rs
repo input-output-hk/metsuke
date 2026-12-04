@@ -8,13 +8,13 @@ use metsuke_wire::envelope::{PoolId, SubmissionKey};
 use metsuke_wire::hex;
 
 mod support;
-use support::{pool_of, test_key, test_leios_key};
+use support::{pool_of, registered_hex, test_key, test_leios_key};
 
 /// A roster file naming `keys` for `pool`, at a fixed chain position.
 fn write_roster(path: &Path, pool: PoolId, keys: &[&SubmissionKey]) {
     let listed: Vec<String> = keys
         .iter()
-        .map(|key| format!("\"{}\"", key.public_key_hex()))
+        .map(|key| format!("\"{}\"", registered_hex(key)))
         .collect();
     let text = format!(
         r#"{{"epoch": 42, "slot": 907200, "pools": {{"{pool}": [{}]}}}}"#,
@@ -161,7 +161,7 @@ fn a_roster_key_that_is_not_a_key_is_refused_at_load() {
     let pool = pool_of(&test_key());
     let text = format!(
         r#"{{"epoch": 1, "slot": 2, "pools": {{"{pool}": ["{}"]}}}}"#,
-        "ab".repeat(96),
+        "ab".repeat(192),
         pool = hex::encode(pool.as_hash())
     );
     std::fs::write(&path, text).unwrap();
@@ -169,6 +169,27 @@ fn a_roster_key_that_is_not_a_key_is_refused_at_load() {
     let error = Roster::load(&path).unwrap_err().to_string();
 
     assert!(error.contains(&pool.to_bech32()), "got: {error}");
+}
+
+/// A roster listing the compressed key, as the ledger answered before leios
+/// rc-2026w49, is one written off a chain that no longer exists. Refused, and
+/// the refusal names the length it wanted.
+#[test]
+fn a_roster_listing_a_compressed_key_is_refused_at_load() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("roster.json");
+    let pool = pool_of(&test_key());
+    let text = format!(
+        r#"{{"epoch": 1, "slot": 2, "pools": {{"{pool}": ["{}"]}}}}"#,
+        test_leios_key(1).public_key_hex(),
+        pool = hex::encode(pool.as_hash())
+    );
+    std::fs::write(&path, text).unwrap();
+
+    let error = Roster::load(&path).unwrap_err().to_string();
+
+    assert!(error.contains(&pool.to_bech32()), "got: {error}");
+    assert!(error.contains("expected 192"), "got: {error}");
 }
 
 /// Two hex spellings of one pool cannot both be the chain's answer, and taking
@@ -188,8 +209,8 @@ fn a_roster_naming_one_pool_twice_is_refused_at_load() {
              "{lower}": ["{first}"],
              "{upper}": ["{second}"]
            }}}}"#,
-        first = test_leios_key(1).public_key_hex(),
-        second = test_leios_key(2).public_key_hex(),
+        first = registered_hex(&test_leios_key(1)),
+        second = registered_hex(&test_leios_key(2)),
     );
     std::fs::write(&path, text).unwrap();
 

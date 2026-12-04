@@ -9,8 +9,8 @@ use metsuke_wire::envelope::{PoolId, SubmissionKey};
 
 mod support;
 use support::{
-    envelope_for, permissive_config, pool_of, seal_with, submission, test_key, test_leios_key,
-    test_now,
+    envelope_for, permissive_config, pool_of, registered_hex, seal_with, submission, test_key,
+    test_leios_key, test_now,
 };
 
 /// A server holding a roster that lists `keys` for `pool`, with `pool`
@@ -24,7 +24,7 @@ fn intake_listing(
     let path = dir.path().join("roster.json");
     let listed: Vec<String> = keys
         .iter()
-        .map(|key| format!("\"{}\"", key.public_key_hex()))
+        .map(|key| format!("\"{}\"", registered_hex(key)))
         .collect();
     std::fs::write(
         &path,
