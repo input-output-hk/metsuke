@@ -8,6 +8,13 @@ why. `metsuke-wire` is not released and does not appear.
 
 ### Unreleased
 
+Nothing since 0.2.2.
+
+### 0.2.2 — 2026-12-04
+
+A **patch**: no config field moved and the page tells an operator nothing new,
+so updating without touching `/etc/metsuke/config.toml` leaves a working agent.
+
 - Dependencies carrying RustSec advisories are updated: rustls 0.23.48
   (Dependabot #1–#3), rustls-webpki 0.103.17, webpki-roots 1.0.12,
   curve25519-dalek 5.1.0, zstd 0.13.6 with zstd-safe 7.4.2 and zstd-sys 2.2.0,
@@ -71,6 +78,14 @@ deploy the release and the tag only a name for it, so this entry precedes a
 
 ### Unreleased
 
+Nothing since 0.2.2.
+
+### 0.2.2 — 2026-12-04
+
+A **patch**: no config field moved. The roster file changed how it encodes
+keys, and the timer that writes it runs before the server starts, so deploying
+the two together asks nothing more of anyone.
+
 - Dependencies carrying RustSec advisories are updated: rustls 0.23.48
   (Dependabot #1–#3), rustls-webpki 0.103.17, webpki-roots 1.0.12, url 2.5.9,
   ctutils 0.4.8, curve25519-dalek 5.1.0, zstd 0.13.6 with zstd-safe 7.4.2 and
@@ -132,6 +147,12 @@ act on. Nothing had shipped, so nobody had to.
 ## metsuke-fetch
 
 ### Unreleased
+
+Nothing since 0.2.1.
+
+### 0.2.1 — 2026-12-04
+
+A **patch**: neither the state file nor the `--into` tree changed.
 
 - Dependencies carrying RustSec advisories are updated: rustls 0.23.48
   (Dependabot #1–#3), rustls-webpki 0.103.17, webpki-roots 1.0.12,
