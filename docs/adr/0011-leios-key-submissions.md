@@ -14,8 +14,7 @@ one that leaks is not rotated. That pool ends, and any successor is an
 unrelated pool holding none of its delegation.
 
 Leios gives every pool a second registered key, a BLS12-381 key the node forges
-and votes with (`spsBlsKey.bksKey` in the pool's `stakePools` entry of the
-ledger state).
+and votes with (`blsKey.bksKey` in `cardano-cli query pool-state`).
 It is not an identity key: it does not hash to the pool id, so a submission it
 signed cannot say whose it is without reading the chain. Its registration
 carries a proof of possession the ledger has already checked, and a future node
@@ -31,9 +30,8 @@ for that pool. Both checks or neither: a claimed pool with no roster entry, a
 key the roster does not list for it, and a signature that does not verify are
 one refusal.
 
-The roster is a file. A timer beside the server queries the node's ledger state
-and writes it; the server re-reads it when it changes and never queries anything
-itself. (Until rc-2026w49 the query was `pool-state`, which that node refuses.)
+The roster is a file. A timer beside the server queries `pool-state` and writes
+it; the server re-reads it when it changes and never queries anything itself.
 That split is the point: the query needs a node socket and a chain client, and
 the thing on the ingest path gets neither. It lists, per pool, every key the
 chain currently registers and every key it has announced for the next epoch, so

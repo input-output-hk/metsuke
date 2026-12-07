@@ -22,7 +22,7 @@
     # inside it. checks.leios-pin is what fails on that third one, because no
     # input name reveals it.
     cardano-node-leios = {
-      url = "github:input-output-hk/ouroboros-leios?ref=refs/tags/rc-2026w49";
+      url = "github:input-output-hk/ouroboros-leios?ref=refs/tags/rc-2026w49a";
       flake = false;
     };
     advisory-db = {

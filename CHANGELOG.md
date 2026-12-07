@@ -78,7 +78,12 @@ deploy the release and the tag only a name for it, so this entry precedes a
 
 ### Unreleased
 
-Nothing since 0.3.0.
+- The roster is read from `cardano-cli <era> query pool-state
+  --all-stake-pools` again, now that leios rc-2026w49a answers it on
+  NodeToClientV_23. The `ledger-state` dump 0.2.2 and 0.3.0 read instead is
+  gone, and the answer file names the pools `pool_state` again where they wrote
+  `pstate`. The roster file itself is unchanged. A node still on rc-2026w49
+  refuses the query, so update the node before the server.
 
 ### 0.3.0 — 2026-12-07
 

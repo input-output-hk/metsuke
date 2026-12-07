@@ -1,6 +1,6 @@
 //! The Key Roster: which **Leios Keys** the chain registers for each pool
-//! (ADR 0011). A file a timer beside this server writes off the node's ledger
-//! state; this server reads it, re-reads it when it changes, and queries
+//! (ADR 0011). A file a timer beside this server writes off `cardano-cli query
+//! pool-state`; this server reads it, re-reads it when it changes, and queries
 //! nothing itself.
 //!
 //! What its writer must not break: the file is replaced by rename, and a pool's
@@ -29,7 +29,7 @@ use metsuke_wire::leios::{LeiosKeyError, LeiosPublicKey, REGISTERED_KEY_BYTES};
 struct RosterFile {
     epoch: u64,
     slot: u64,
-    /// Both keyed and valued in the hex the ledger state answers with: the file
+    /// Both keyed and valued in the hex `pool-state` answers with: the file
     /// is a transcription of the chain's answer, so the one place a pool id is
     /// converted stays `PoolId` (ADR 0011), and a key is the uncompressed
     /// encoding the ledger writes, not the compressed one a submission carries.

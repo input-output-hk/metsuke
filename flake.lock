@@ -19,16 +19,16 @@
     "cardano-node-leios": {
       "flake": false,
       "locked": {
-        "lastModified": 1796365842,
-        "narHash": "sha256-eE+rGQOojXtJSAW14LSgeRjb7cYhydFhY3czm6as3zQ=",
+        "lastModified": 1796428082,
+        "narHash": "sha256-RSKr29SE973UjWhNJVVXJ6DdQtaA54UTJbwdudORMo8=",
         "owner": "input-output-hk",
         "repo": "ouroboros-leios",
-        "rev": "f29ddfb0e04ee76d80a2b95898e36c2fc410f35f",
+        "rev": "4ee73a9df23258279994142985e8c987e0dbc9a6",
         "type": "github"
       },
       "original": {
         "owner": "input-output-hk",
-        "ref": "refs/tags/rc-2026w49",
+        "ref": "refs/tags/rc-2026w49a",
         "repo": "ouroboros-leios",
         "type": "github"
       }
