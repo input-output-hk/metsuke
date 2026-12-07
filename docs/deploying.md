@@ -99,9 +99,9 @@ metsuke-roster query dijkstra \
 metsuke-roster generate query-answer.json roster.json
 ```
 
-`query` reads `cardano-cli <era> query ledger-state` and keeps only the pool
-state out of it. `query pool-state` answered the same thing before leios
-rc-2026w49, whose node refuses it as needing NodeToClientV_23.
+`query` reads `cardano-cli <era> query pool-state --all-stake-pools`, which
+needs a node of leios rc-2026w49a or later: rc-2026w49 refuses it as needing
+NodeToClientV_23.
 
 `query` needs `cardano-cli` on `PATH`, and the era is a positional because
 `latest` is not the era a Leios network answers in. `generate` takes the

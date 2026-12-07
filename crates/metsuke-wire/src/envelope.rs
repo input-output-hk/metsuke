@@ -392,7 +392,7 @@ impl PoolId {
     }
 
     /// The hex form, which is how the chain's own tooling answers: the key of
-    /// the ledger state's `stakePools` map (ADR 0011).
+    /// a `cardano-cli query pool-state` map (ADR 0011).
     pub fn from_hex(text: &str) -> Result<Self, PoolIdError> {
         Ok(PoolId(crate::hex::decode::<28>(text)?))
     }

@@ -7,9 +7,9 @@
 # The server runs neither. It reads the file `generate` writes and re-reads it
 # when it changes (ADR 0011).
 #
-# Pool ids stay in the hex the ledger state answers with, rather than the bech32
-# the allowlist uses: the file is a transcription of the chain's answer, and the
-# one place a pool id is converted stays `metsuke_wire::envelope::PoolId`.
+# Pool ids stay in the hex `pool-state` answers with, rather than the bech32 the
+# allowlist uses: the file is a transcription of the chain's answer, and the one
+# place a pool id is converted stays `metsuke_wire::envelope::PoolId`.
 
 const POOL_ID_HEX = '^[0-9a-f]{56}$'
 # Uncompressed, as the ledger has encoded BLS keys since rc-2026w49.
@@ -22,24 +22,24 @@ def demand [value: any, name: string] {
   $value
 }
 
-# The keys one pool registers: the one in force and the one a re-registration
-# has announced for the next epoch, together. ADR 0011 has why both.
+# The keys one pool's `pool-state` entry registers: the one in force and the one
+# a re-registration has announced for the next epoch, together. ADR 0011 has why
+# both.
 #
-# The two halves come from two maps of the ledger's pool state, in two shapes:
-# `registered` is the pool's `stakePools` entry, a StakePoolState, whose JSON
-# nests the key under `spsBlsKey.bksKey`; `announced` is its
-# `futureStakePoolParams` entry, a StakePoolParams, whose hand-written ToJSON
-# emits it as `blsKey.blsPubKey`. Either is null where the ledger has no entry,
-# which for `announced` is every pool that has not re-registered.
+# The two halves are in two shapes: the key in force is the entry's own
+# `blsKey.bksKey`, and the announced one sits in `futureStakePoolParams`, a
+# StakePoolParams whose hand-written ToJSON emits it as `blsKey.blsPubKey`.
+# `futureStakePoolParams` is null for every pool that has not re-registered.
 #
 # A half carrying no key lists none rather than failing here: what to do about a
 # pool the chain registers no key for is a decision about the whole answer, and
 # `as-file` is where it is taken. A key that is present and the wrong shape
 # still fails, because that is not a pool without a key.
-export def keys-of [registered: any, announced: any]: nothing -> list<string> {
+export def keys-of []: record -> list<string> {
+  let entry = $in
   [
-    ($registered | get --optional spsBlsKey.bksKey)
-    ($announced | get --optional blsKey.blsPubKey)
+    ($entry | get --optional blsKey.bksKey)
+    ($entry | get --optional futureStakePoolParams.blsKey.blsPubKey)
   ]
   | where {|key| $key != null }
   | each {|key|
@@ -51,20 +51,15 @@ export def keys-of [registered: any, announced: any]: nothing -> list<string> {
   | uniq
 }
 
-# Every pool either map of the ledger's pool state names, with the keys it
-# registers. The union and not `stakePools` alone: a key the chain announced is
-# one the server should take, and taking it needs no claim about which map a
-# pool can appear in without the other.
+# Every pool `pool-state` answers for, with the keys it registers. That is every
+# pool the ledger registers: a pool reaches `futureStakePoolParams` only by
+# re-registering, so it is already among them.
 export def pools-of []: record -> list<record<pool: string, keys: list<string>>> {
-  let pstate = $in
-  let registered = demand ($pstate | get --optional stakePools) "pstate.stakePools"
-  let announced = demand ($pstate | get --optional futureStakePoolParams) "pstate.futureStakePoolParams"
-  $registered | columns | union ($announced | columns) | each {|pool_id|
+  items {|pool_id, entry|
     if not ($pool_id =~ $POOL_ID_HEX) {
       error make {msg: $"($pool_id) is not a 28-byte pool id"}
     }
-    let keys = keys-of ($registered | get --optional $pool_id) ($announced | get --optional $pool_id)
-    {pool: $pool_id, keys: $keys}
+    {pool: $pool_id, keys: ($entry | keys-of)}
   }
 }
 
@@ -74,7 +69,7 @@ export def pools-of []: record -> list<record<pool: string, keys: list<string>>>
 export def as-file [--min-sync: float = 99.8]: record -> string {
   let answer = $in
   let tip = demand ($answer | get --optional tip) "tip"
-  let listed = demand ($answer | get --optional pstate) "pstate" | pools-of
+  let listed = demand ($answer | get --optional pool_state) "pool_state" | pools-of
 
   # A node short of the tip lists no key registered past where it has reached,
   # and the epoch and slot it carries make that read as merely older.
@@ -87,13 +82,13 @@ export def as-file [--min-sync: float = 99.8]: record -> string {
   # it cannot sign with a key it does not have, so failing the run would only
   # deny every pool that can. A roster with no pool in it at all is the other
   # thing, either the path this reads having moved as it did at w36 and again
-  # at rc-2026w49, or the ledger answering no pools, and that is loud whichever
+  # at rc-2026w49, or pool-state answering nothing, and that is loud whichever
   # it was: an empty roster refuses the whole network and reads exactly like a
   # quiet one.
   let keyed = $listed | where {|pool| ($pool.keys | length) > 0 }
   if ($keyed | length) == 0 {
     error make {
-      msg: $"no pool of the ($listed | length) answered lists a BLS key, so either the ledger state holds no pools or the path this reads has moved"
+      msg: $"no pool of the ($listed | length) answered lists a BLS key, so either pool-state returned nothing or the path this reads has moved"
     }
   }
 
@@ -144,28 +139,9 @@ def "main query" [
   let common = ["--socket-path" (demand $socket_path "--socket-path")] ++ $network
   {
     tip: (cli [$era "query" "tip"] $common $attempts $retry_backoff)
-    pstate: (cli [$era "query" "ledger-state"] $common $attempts $retry_backoff | pool-state-of)
+    pool_state: (cli [$era "query" "pool-state" "--all-stake-pools"] $common $attempts $retry_backoff)
   }
   | to json
-}
-
-# The two maps of the ledger's pool state the roster is read from, and nothing
-# else of the dump. `query pool-state` answered exactly this until rc-2026w49,
-# whose node refuses it ("requires at least NodeToClientV_23"); the ledger state
-# is the same data under a path the ledger's own field names decide, so it is
-# the path that moves when they do.
-#
-# The dump carries no UTxO under UTxO-HD, so its size follows pools and
-# delegations rather than the UTxO set.
-def pool-state-of []: record -> record {
-  let ledger = $in
-  let pstate = $ledger | get --optional stateBefore.esLState.delegationState.pstate
-  if $pstate == null {
-    error make {
-      msg: $"the ledger state has no stateBefore.esLState.delegationState.pstate; its top level holds ($ledger | columns | str join ', ')"
-    }
-  }
-  $pstate | select stakePools futureStakePoolParams
 }
 
 # One cardano-cli call, retried. A node that is up but not answering yet is the
@@ -216,7 +192,7 @@ def "main generate" [answer: path, into: path, --min-sync: float = 99.8]: nothin
   # whether the roster still covers the network, and a timer's stderr is read in
   # the journal after the fact rather than watched.
   let covered = $roster | from json | get pools | columns | length
-  let omitted = ($answered.pstate | pools-of | length) - $covered
+  let omitted = ($answered.pool_state | pools-of | length) - $covered
   if $omitted > 0 {
     print --stderr $"($omitted) of ($omitted + $covered) pools list no BLS key and are not in the roster"
   }

@@ -200,11 +200,11 @@
     "advisory-db": {
       "flake": false,
       "locked": {
-        "lastModified": 1787041387,
-        "narHash": "sha256-hRoCd9955xmj8kS1ujgkv7Xg2IjcQt/WyYBow3DXZIc=",
+        "lastModified": 1796424460,
+        "narHash": "sha256-gaDp9K5xgWXQjFV0ZhqGeGAzxmiZ8VF2m7YO+Uxj6r8=",
         "owner": "rustsec",
         "repo": "advisory-db",
-        "rev": "2f08fbb85332687b721f2f22706d07448369451b",
+        "rev": "082b4a100cf7077087002c142cb68df26fc6a4d1",
         "type": "github"
       },
       "original": {
@@ -739,11 +739,11 @@
         "utils": "utils_3"
       },
       "locked": {
-        "lastModified": 1796347289,
-        "narHash": "sha256-JxQTS5f01WFBf4kEYTMoiju9SBXQls7ThH+Z1dgW6NI=",
+        "lastModified": 1796423962,
+        "narHash": "sha256-GmBjgp/Lw0BoDlvyinHlMb0nFmR1da3lTnhetejJUY8=",
         "owner": "intersectmbo",
         "repo": "cardano-node",
-        "rev": "2d43d1c55d653dcdea665f638d24bc5a5349391a",
+        "rev": "e03416909feecf583004640c7b914b40f780f95c",
         "type": "github"
       },
       "original": {
@@ -756,16 +756,16 @@
     "cardano-node-leios_2": {
       "flake": false,
       "locked": {
-        "lastModified": 1796365842,
-        "narHash": "sha256-eE+rGQOojXtJSAW14LSgeRjb7cYhydFhY3czm6as3zQ=",
+        "lastModified": 1796428082,
+        "narHash": "sha256-RSKr29SE973UjWhNJVVXJ6DdQtaA54UTJbwdudORMo8=",
         "owner": "input-output-hk",
         "repo": "ouroboros-leios",
-        "rev": "f29ddfb0e04ee76d80a2b95898e36c2fc410f35f",
+        "rev": "4ee73a9df23258279994142985e8c987e0dbc9a6",
         "type": "github"
       },
       "original": {
         "owner": "input-output-hk",
-        "ref": "refs/tags/rc-2026w49",
+        "ref": "refs/tags/rc-2026w49a",
         "repo": "ouroboros-leios",
         "type": "github"
       }
@@ -4058,16 +4058,16 @@
         "pre-commit-hooks": "pre-commit-hooks_2"
       },
       "locked": {
-        "lastModified": 1796365842,
-        "narHash": "sha256-eE+rGQOojXtJSAW14LSgeRjb7cYhydFhY3czm6as3zQ=",
+        "lastModified": 1796428082,
+        "narHash": "sha256-RSKr29SE973UjWhNJVVXJ6DdQtaA54UTJbwdudORMo8=",
         "owner": "input-output-hk",
         "repo": "ouroboros-leios",
-        "rev": "f29ddfb0e04ee76d80a2b95898e36c2fc410f35f",
+        "rev": "4ee73a9df23258279994142985e8c987e0dbc9a6",
         "type": "github"
       },
       "original": {
         "owner": "input-output-hk",
-        "ref": "refs/tags/rc-2026w49",
+        "ref": "refs/tags/rc-2026w49a",
         "repo": "ouroboros-leios",
         "type": "github"
       }
