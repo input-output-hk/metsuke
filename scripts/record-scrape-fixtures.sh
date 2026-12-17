@@ -24,9 +24,9 @@ recordings="$repo/crates/metsuke/tests/fixtures/recordings"
 # below with the height to use instead.
 SYNC_BLOCKS="${SYNC_BLOCKS:-8000}"
 PORT="${PORT:-3010}"
-# The port the testnet config's PrometheusSimple backend already names, so
-# moving the endpoint means editing that config, not this line.
-metrics_url="http://127.0.0.1:12798/metrics"
+# Keep an existing node on this host out of the recording.
+METRICS_PORT="${METRICS_PORT:-12798}"
+metrics_url="http://127.0.0.1:$METRICS_PORT/metrics"
 
 need() {
   for cmd in "$@"; do
@@ -37,6 +37,10 @@ need() {
   done
 }
 need nix jq curl
+if curl -s -m 3 "$metrics_url" >/dev/null; then
+  echo "error: $metrics_url already answers; set METRICS_PORT to an unused port" >&2
+  exit 1
+fi
 
 # The Leios source pinned in flake.nix, and the patched cardano-node rev its
 # own lock file pins, the same binary the testnet relay package runs.
@@ -64,6 +68,13 @@ chmod -R u+w "$workdir/testnet"
 # binary is pinned and the chain is not, so a re-recording is of whatever the
 # network was that day.
 "$workdir/testnet/pin-config.sh"
+
+config="$workdir/testnet/config/config.json"
+jq --arg port "$METRICS_PORT" '
+  .TraceOptions."".backends |= map(
+    if startswith("PrometheusSimple ") then sub("[0-9]+$"; $port) else . end
+  )' "$config" >"$workdir/config.json"
+mv "$workdir/config.json" "$config"
 
 node_dir="$workdir/node"
 
