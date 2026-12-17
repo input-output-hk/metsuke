@@ -78,12 +78,7 @@ deploy the release and the tag only a name for it, so this entry precedes a
 
 ### Unreleased
 
-- The roster is read from `cardano-cli <era> query pool-state
-  --all-stake-pools` again, now that leios rc-2026w49a answers it on
-  NodeToClientV_23. The `ledger-state` dump 0.2.2 and 0.3.0 read instead is
-  gone, and the answer file names the pools `pool_state` again where they wrote
-  `pstate`. The roster file itself is unchanged. A node still on rc-2026w49
-  refuses the query, so update the node before the server.
+Nothing since 0.3.0.
 
 ### 0.3.0 — 2026-12-07
 
@@ -99,6 +94,12 @@ still `0.x`: a new required table, so a config from 0.2.2 stops the server.
   already says, so ingest stays visible when a log pipeline drops lines:
   accepted submissions and bytes per allowlisted pool and kind, refused
   submissions by reason, and when each pool's agent versions last landed.
+- The roster is read from `cardano-cli <era> query pool-state
+  --all-stake-pools` again, now that leios rc-2026w49a answers it on
+  NodeToClientV_23. The `ledger-state` dump 0.2.2 read instead is gone, and the
+  answer file names the pools `pool_state` again where 0.2.2 wrote `pstate`. The
+  roster file itself is unchanged. A node still on rc-2026w49 refuses the
+  query, so update the node before the server.
 
 ### 0.2.2 — 2026-12-04
 
