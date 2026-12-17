@@ -88,7 +88,16 @@ deploy the release and the tag only a name for it, so this entry precedes a
 
 ### Unreleased
 
-Nothing since 0.3.0.
+Nothing since 0.3.1.
+
+### 0.3.1 — 2026-12-17
+
+- **Deployment immediately requires agent 0.2.3 or newer for all uploads.**
+  Make the new agent available before enforcing the cutoff. Older versions
+  receive HTTP 403 with upgrade instructions. Monitor the rejection counter
+  with reason `update_required`. Queued data can be evicted at the spool cap.
+- Update node tracing instructions and DuckDB views for archives spanning
+  multiple node versions. Existing wire formats and fetch clients still work.
 
 ### 0.3.0 — 2026-12-07
 
