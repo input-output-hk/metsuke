@@ -3,11 +3,11 @@
     "advisory-db": {
       "flake": false,
       "locked": {
-        "lastModified": 1796424460,
-        "narHash": "sha256-gaDp9K5xgWXQjFV0ZhqGeGAzxmiZ8VF2m7YO+Uxj6r8=",
+        "lastModified": 1797463193,
+        "narHash": "sha256-a0AAzTdvNb1ALImnMXkszWH/bfWszT4ZF4QWUxJOB28=",
         "owner": "rustsec",
         "repo": "advisory-db",
-        "rev": "082b4a100cf7077087002c142cb68df26fc6a4d1",
+        "rev": "34c4348eb368207fb6b5322181ae126a39881ce6",
         "type": "github"
       },
       "original": {
@@ -19,16 +19,16 @@
     "cardano-node-leios": {
       "flake": false,
       "locked": {
-        "lastModified": 1796428082,
-        "narHash": "sha256-RSKr29SE973UjWhNJVVXJ6DdQtaA54UTJbwdudORMo8=",
+        "lastModified": 1797301507,
+        "narHash": "sha256-+9gPkDe6n22Irb+z3eGoH/6eh6ZmopQo7jG4uG1XV50=",
         "owner": "input-output-hk",
         "repo": "ouroboros-leios",
-        "rev": "4ee73a9df23258279994142985e8c987e0dbc9a6",
+        "rev": "e57e20d8ad1bd4254e357e4981d566d757062e87",
         "type": "github"
       },
       "original": {
         "owner": "input-output-hk",
-        "ref": "refs/tags/rc-2026w49a",
+        "ref": "refs/tags/rc-2026w50",
         "repo": "ouroboros-leios",
         "type": "github"
       }

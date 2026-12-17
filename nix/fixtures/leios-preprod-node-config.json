@@ -1,13 +1,14 @@
 {
   "AlonzoGenesisFile": "alonzo-genesis.json",
-  "AlonzoGenesisHash": "387a7c4880477ce7b128566fa7f9f9ed99ee04476084e9f6332b6d42d907faab",
+  "AlonzoGenesisHash": "a0f11e3609a551b5f6cb8feeeea30cb5b70839ec9dffcd726a5323a1e3f3b12a",
   "ByronGenesisFile": "byron-genesis.json",
-  "ByronGenesisHash": "e26f92ae4692880d53cfdf6646b556ec3e6f058f7376eb775d86398997784f43",
+  "ByronGenesisHash": "10d7ef74da351f6cd10fe0ecc9ba1f47bcc8090546554dc0c6f8b0f21c53dd4a",
   "ConsensusMode": "PraosMode",
   "ConwayGenesisFile": "conway-genesis.json",
-  "ConwayGenesisHash": "dd03f3220ba06532ba5edac295e6eefed493721814a0622eb4d0ef31253ca573",
+  "ConwayGenesisHash": "4eed0a59ce416b2312635588806088fe088d79046b24da37b3e8bd6d9e63c1f1",
   "DijkstraGenesisFile": "dijkstra-genesis.json",
-  "DijkstraGenesisHash": "c6afe2641a407ee17f3625ed304571c3762e3123d38f4d8ae663f765f6c2bcb6",
+  "DijkstraGenesisHash": "62db904f6b629c4958faf8b322e25a273b2da0a176f351924437af7e9f141f23",
+  "EgressBudgetMbps": 250,
   "ExperimentalHardForksEnabled": true,
   "ExperimentalProtocolsEnabled": true,
   "LastKnownBlockVersion-Alt": 0,
@@ -17,21 +18,22 @@
     "Backend": "V2InMemory",
     "QueryBatchSize": 100000,
     "Snapshots": {
+      "MaxDelay": 1080,
+      "MinDelay": 300,
       "NumOfDiskSnapshots": 2,
       "SlotOffset": 0,
       "SnapshotInterval": 4320
     }
   },
-  "LeiosDbConfig": {
-    "Backend": "SQLite",
-    "Filepath": "leios.db"
+  "LeiosAdaptiveEndorsements": {
+    "Enabled": true
   },
-  "MempoolCapacityBytesOverride": 500000,
-  "MinNodeVersion": "11.1.0-prototype-2026w32",
+  "MinNodeVersion": "11.3.0.164-rc-2026w50",
+  "PreparedForging": true,
   "Protocol": "Cardano",
   "RequiresNetworkMagic": "RequiresMagic",
   "ShelleyGenesisFile": "shelley-genesis.json",
-  "ShelleyGenesisHash": "735d3f9f1f79066ead4ef7df4ac7e6ed25e8d78b7b9c7e5ec5ee1b88476e1c3f",
+  "ShelleyGenesisHash": "a0aac062aed85247f04533125d9863e8a1d6c919626b4c8689cde7ca9363a79b",
   "TestAllegraHardForkAtEpoch": 0,
   "TestAlonzoHardForkAtEpoch": 0,
   "TestBabbageHardForkAtEpoch": 0,
@@ -39,9 +41,8 @@
   "TestMaryHardForkAtEpoch": 0,
   "TestShelleyHardForkAtEpoch": 0,
   "TraceOptionForwarder": {
-    "connQueueSize": 64,
-    "disconnQueueSize": 128,
-    "maxReconnectDelay": 30
+    "maxReconnectDelay": 30,
+    "queueSize": 128
   },
   "TraceOptionMetricsPrefix": "cardano.node.metrics.",
   "TraceOptionResourceFrequency": 1000,
@@ -77,6 +78,12 @@
     "ChainDB.AddBlockEvent.AddedBlockToVolatileDB": {
       "maxFrequency": 2.0
     },
+    "ChainDB.AddBlockEvent.AddedToCurrentChain": {
+      "detail": "DDetailed"
+    },
+    "ChainDB.AddBlockEvent.SwitchedToAFork": {
+      "detail": "DDetailed"
+    },
     "ChainDB.CopyToImmutableDBEvent.CopiedBlockToImmutableDB": {
       "maxFrequency": 2.0
     },
@@ -86,26 +93,34 @@
     "ChainSync.Client": {
       "severity": "Warning"
     },
-    "Consensus.LeiosKernel": {
-      "maxFrequency": 0,
-      "severity": "Debug"
-    },
-    "Consensus.LeiosPeer": {
-      "maxFrequency": 0,
-      "severity": "Debug"
-    },
     "Forge.Loop": {
       "severity": "Info"
     },
     "Forge.StateInfo": {
       "severity": "Info"
     },
+    "Leios": {
+      "severity": "Info"
+    },
+    "Leios.VoteState.VoteAdded": {
+      "severity": "Debug"
+    },
+    "LeiosDB": {
+      "severity": "Debug"
+    },
+    "LeiosFetch.Client": {
+      "severity": "Debug"
+    },
     "LeiosFetch.Remote": {
-      "maxFrequency": 0,
+      "severity": "Notice"
+    },
+    "LeiosFetch.Server": {
       "severity": "Debug"
     },
     "LeiosNotify.Remote": {
-      "maxFrequency": 0,
+      "severity": "Notice"
+    },
+    "LeiosNotify.Remote.Receive.BlockAnnouncement": {
       "severity": "Debug"
     },
     "Mempool": {
@@ -129,6 +144,9 @@
     "Net.Mux.Remote": {
       "severity": "Info"
     },
+    "Net.Mux.Remote.Bearer": {
+      "severity": "Silence"
+    },
     "Net.PeerSelection": {
       "severity": "Info"
     },
@@ -138,5 +156,6 @@
     "Startup.DiffusionInit": {
       "severity": "Info"
     }
-  }
+  },
+  "TxSubmissionLogicVersion": "TxSubmissionLogicV2"
 }

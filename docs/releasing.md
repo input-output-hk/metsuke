@@ -146,6 +146,17 @@ so the order matters.
 10. Tell operators. There is no self-update and no install script, by decision,
    so an update happens only because someone chose to do it.
 
+## Requiring a client upgrade
+
+Prepare `client-v0.2.3` and its downloads before deploying
+`server-v0.3.1`. Move the deployment's separate client and server pins together.
+The server starts enforcing `minimum-agent-version` from its manifest at
+startup, including metrics-only uploads. A later client bump can leave the
+minimum unchanged. Check the served downloads and `/details#traces`, then
+watch `metsuke_submissions_refused_total{reason="update_required"}`.
+A server rollback can reopen intake to older agents. It cannot recover
+traces an old filter discarded or rows evicted from a spool.
+
 ## Releasing the server
 
 1. Bump `version` in `crates/metsuke-server/Cargo.toml`.

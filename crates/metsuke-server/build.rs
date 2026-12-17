@@ -19,4 +19,17 @@ fn main() {
         .unwrap_or_else(|| panic!("{} has no package.version", manifest.display()));
     println!("cargo::rerun-if-changed={}", manifest.display());
     println!("cargo::rustc-env=CLIENT_VERSION={version}");
+
+    let server: toml::Table = include_str!("Cargo.toml").parse().expect("server manifest");
+    let minimum = server["package"]["metadata"]["metsuke"]["minimum-agent-version"]
+        .as_str()
+        .expect("the server must declare a minimum agent version");
+    let floor = semver::Version::parse(minimum).expect("valid minimum-agent-version");
+    let latest = semver::Version::parse(version).expect("valid client package.version");
+    assert!(
+        latest.cmp_precedence(&floor).is_ge(),
+        "the advertised agent must be supported"
+    );
+    println!("cargo::rerun-if-changed=Cargo.toml");
+    println!("cargo::rustc-env=MINIMUM_AGENT_VERSION={minimum}");
 }

@@ -239,11 +239,8 @@ by whoever runs the agent.</p>
 <strong>Leios key</strong>, for
 <a href="{{DETAILS_PATH}}#keys">the reason the details page gives</a>.</p>
 
-<p>There is nothing to configure for the trace lines themselves. The config you
-just took already selects the traces the program asks for, and the published
-MusashiNet node configuration already emits them. If you have changed your
-node's tracing, <a href="{{DETAILS_PATH}}#traces">the details page</a> offers
-further guidance.</p>
+<p>Upgrading? Check <a href="{{DETAILS_PATH}}#traces">node tracing and any
+custom agent filters</a>.</p>
 
 <h2 id="run">3. Run it</h2>
 
@@ -336,10 +333,11 @@ installed is named to sort after anything host-wide, which is what the
 
 <h2 id="updating">Staying up to date</h2>
 
-<p>This server was built against agent {{CLIENT_VERSION}} and reports that
-version to every agent that uploads to it. Your agent logs a warning when its
-own version is older. To update, repeat step 1, then restart whatever runs
-it:</p>
+<p><strong>All uploads require agent {{MINIMUM_AGENT_VERSION}} or newer.</strong>
+Older agents retry until upgraded. Spool limits still apply.</p>
+
+<p>This server was built against agent {{CLIENT_VERSION}}. To update, repeat
+step 1, <a href="{{DETAILS_PATH}}#traces">check your filters</a> and restart.</p>
 
 <pre># Its own unit, or Metrics only
 sudo systemctl restart metsuke

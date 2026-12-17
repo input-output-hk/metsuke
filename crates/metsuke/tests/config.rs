@@ -88,19 +88,109 @@ fn a_log_section_naming_only_the_host_s_paths_takes_the_shipped_defaults() {
     let toml = format!("{}\n{}\n", minimal_toml(), minimal_log_section());
     let log = Config::from_toml(&toml).unwrap().log.unwrap();
     assert_eq!(journal(&log).journal_unit, "cardano-node");
-    assert_eq!(log.namespace_roots, ["Consensus", "ChainDB", "Forge"]);
+    assert_eq!(
+        log.namespace_roots,
+        [
+            "ChainDB",
+            "Forge",
+            "Leios",
+            "LeiosDB",
+            "LeiosFetch",
+            "LeiosNotify"
+        ]
+    );
     assert_eq!(
         log.namespaces,
         [
-            "Consensus.LeiosKernel",
-            "Consensus.LeiosPeer",
             "ChainDB.AddBlockEvent.AddedToCurrentChain",
+            "ChainDB.AddBlockEvent.SwitchedToAFork",
             "Forge.Loop.AdoptedBlock",
+            "Forge.Loop.ForgedBlock",
+            "Forge.Loop.ForgedEndorserBlock",
+            "Leios.Voting",
+            "Leios.VoteState.VoteAdded",
+            "Leios.VoteState.Certified",
+            "Leios.VoteState.QuorumMissed",
+            "LeiosDB.Stats",
+            "LeiosFetch.Client",
+            "LeiosNotify.Remote.Receive.BlockAnnouncement"
         ]
     );
+    assert!(log.exclude_namespaces.is_empty());
     assert_eq!(log.log_max_bytes, 256 * 1024 * 1024);
     assert_eq!(log.respawn_backoff_secs, 30);
     assert_eq!(journal(&log).start_grace, Duration::from_secs(1));
+}
+
+#[test]
+fn inherited_namespaces_keep_the_narrower_prefix_at_segment_boundaries() {
+    let block = "LeiosFetch.Client.BlockAcquired";
+    let txs = "LeiosFetch.Client.BlockTxsAcquired";
+    for (roots, expected) in [
+        (vec![block], vec![block]),
+        (vec![block, txs], vec![block, txs]),
+        (vec![block, "LeiosFetch"], vec!["LeiosFetch.Client"]),
+        (vec!["LeiosFetch.Cl", "LeiosFetch.ClientExtra"], vec![]),
+    ] {
+        let toml = format!(
+            "{}\n{}\nnamespace_roots = {roots:?}",
+            minimal_toml(),
+            minimal_log_section()
+        );
+        let log = Config::from_toml(&toml).unwrap().log.unwrap();
+        assert_eq!(log.namespaces, expected, "roots = {roots:?}");
+    }
+}
+
+#[test]
+fn an_explicit_namespace_above_a_narrow_root_is_still_refused() {
+    let toml = format!(
+        r#"{}
+        [log]
+        source = "pipe"
+        namespace_roots = ["LeiosFetch.Client.BlockAcquired"]
+        namespaces = ["LeiosFetch.Client"]
+        "#,
+        minimal_toml()
+    );
+    let log = Config::from_toml(&toml).unwrap().log.unwrap();
+    assert!(
+        metsuke::logselect::SelectConfig::new(
+            &log.namespace_roots,
+            log.namespaces,
+            log.exclude_namespaces,
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn a_legacy_ceiling_keeps_the_upgrade_inside_the_operators_limits() {
+    let toml = format!(
+        "{}\n{}\nnamespace_roots = [\"Consensus\", \"ChainDB\", \"Forge\"]\n",
+        minimal_toml(),
+        minimal_log_section()
+    );
+    for extra in [
+        "",
+        "namespaces = [\"Consensus.LeiosKernel\", \"Consensus.LeiosPeer\"]",
+    ] {
+        let log = Config::from_toml(&format!("{toml}{extra}"))
+            .unwrap()
+            .log
+            .unwrap();
+        let rules = metsuke::logselect::SelectConfig::new(
+            &log.namespace_roots,
+            log.namespaces,
+            log.exclude_namespaces,
+        )
+        .unwrap();
+        assert!(rules.legacy_leios_only());
+        assert_eq!(
+            metsuke::logselect::select(&rules, r#"{"ns":"Leios.Voting.Voted"}"#),
+            metsuke::logselect::Selection::Skip
+        );
+    }
 }
 
 // Neither path is guessable, so a section missing one has to say which.

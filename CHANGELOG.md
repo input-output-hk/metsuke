@@ -8,7 +8,17 @@ why. `metsuke-wire` is not released and does not appear.
 
 ### Unreleased
 
-Nothing since 0.2.2.
+Nothing since 0.2.3.
+
+### 0.2.3 — 2026-12-17
+
+- Collect Leios voting, quorum, fetch, announcement, database, fork and forge
+  traces by default. Remove the two legacy Consensus prefixes.
+- **Upgrade required for server 0.3.1.** Keep your existing log source.
+  If you copied the old filters, remove the three namespace overrides under
+  `[log]` or update them together. Legacy rules without a matching root
+  prevent startup. Check the node's tracing against `/details#traces` and
+  restart any service whose configuration changed.
 
 ### 0.2.2 — 2026-12-04
 
@@ -78,7 +88,16 @@ deploy the release and the tag only a name for it, so this entry precedes a
 
 ### Unreleased
 
-Nothing since 0.3.0.
+Nothing since 0.3.1.
+
+### 0.3.1 — 2026-12-17
+
+- **Deployment immediately requires agent 0.2.3 or newer for all uploads.**
+  Make the new agent available before enforcing the cutoff. Older versions
+  receive HTTP 403 with upgrade instructions. Monitor the rejection counter
+  with reason `update_required`. Queued data can be evicted at the spool cap.
+- Update node tracing instructions and DuckDB views for archives spanning
+  multiple node versions. Existing wire formats and fetch clients still work.
 
 ### 0.3.0 — 2026-12-07
 
@@ -169,7 +188,13 @@ act on. Nothing had shipped, so nobody had to.
 
 ### Unreleased
 
-Nothing since 0.2.1.
+Nothing since 0.2.2.
+
+### 0.2.2 — 2026-12-17
+
+This security **patch** updates `serde_json` to 1.0.157 to address
+RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659.
+Keep using your existing `--state` file and `--into` directory.
 
 ### 0.2.1 — 2026-12-04
 

@@ -197,9 +197,14 @@ fn a_version_reads_back_as_bounded_whatever_it_holds() {
     let key = test_key();
     let server = server(permissive_config(&[pool_of(&key)]));
     let raw = format!("v1 \"quoted\" back\\slash\nnext {}", "é".repeat(300));
-    let mut envelope = envelope_for(&key, 1);
-    envelope.agent_version = raw.clone();
-    assert_eq!(submit(&server, &key, &envelope).0, 200);
+    // Intake only admits release numbers. Exercise the text encoder directly.
+    server.intake.metrics().accepted(
+        pool_of(&key),
+        Kind::Metrics,
+        1,
+        metsuke_wire::http::one_line(raw.clone()),
+        test_now(),
+    );
     let samples = of(
         &scraped(server.intake.metrics()),
         "metsuke_agent_last_accepted_timestamp_seconds",
@@ -220,12 +225,12 @@ fn a_pool_shows_its_four_latest_versions() {
     let server = server(permissive_config(&[pool_of(&key)]));
     for counter in 0..6 {
         let mut envelope = envelope_for(&key, counter);
-        envelope.agent_version = format!("v{counter}");
+        envelope.agent_version = format!("1.0.{counter}");
         assert_eq!(submit(&server, &key, &envelope).0, 200);
     }
     assert_eq!(
         versions(&scraped(server.intake.metrics())),
-        ["v2", "v3", "v4", "v5"]
+        ["1.0.2", "1.0.3", "1.0.4", "1.0.5"]
     );
 }
 

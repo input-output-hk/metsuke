@@ -184,7 +184,7 @@ null
 
 
 
-Namespaces to drop back out of that selection\. Empty by default\.
+Prefixes to drop from the selection\.
 
 
 
@@ -287,7 +287,7 @@ null or (positive integer, meaning >0)
 
 
 
-The ceiling on what may be selected, and the selection itself\. Both are prefixes matched on segment boundaries\.
+Allowed prefixes\. These also limit the default selection\.
 
 
 
@@ -297,7 +297,7 @@ null or (list of string)
 
 
 *Default:*
-\[“Consensus”, “ChainDB”, “Forge”]
+\[“ChainDB”, “Forge”, “Leios”, “LeiosDB”, “LeiosFetch”, “LeiosNotify”]
 
 *Declared by:*
  - [nix/agent-module\.nix](https://github.com/input-output-hk/metsuke/blob/main/nix/agent-module.nix)
@@ -308,7 +308,7 @@ null or (list of string)
 
 
 
-The ceiling on what may be selected, and the selection itself\. Both are prefixes matched on segment boundaries\.
+Prefixes to ship\.
 
 
 
@@ -318,7 +318,7 @@ null or (list of string)
 
 
 *Default:*
-\[“Consensus\.LeiosKernel”, “Consensus\.LeiosPeer”, “ChainDB\.AddBlockEvent\.AddedToCurrentChain”, “Forge\.Loop\.AdoptedBlock”]
+\[“ChainDB\.AddBlockEvent\.AddedToCurrentChain”, “ChainDB\.AddBlockEvent\.SwitchedToAFork”, “Forge\.Loop\.AdoptedBlock”, “Forge\.Loop\.ForgedBlock”, “Forge\.Loop\.ForgedEndorserBlock”, “Leios\.Voting”, “Leios\.VoteState\.VoteAdded”, “Leios\.VoteState\.Certified”, “Leios\.VoteState\.QuorumMissed”, “LeiosDB\.Stats”, “LeiosFetch\.Client”, “LeiosNotify\.Remote\.Receive\.BlockAnnouncement”]
 
 *Declared by:*
  - [nix/agent-module\.nix](https://github.com/input-output-hk/metsuke/blob/main/nix/agent-module.nix)

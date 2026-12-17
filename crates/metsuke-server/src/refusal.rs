@@ -58,6 +58,7 @@ refusals! {
     /// The roster lists no such Leios key for the pool claimed.
     LeiosKeyUnregistered => "leios_key_unregistered", 403,
     BadSignature => "bad_signature", 403,
+    UpdateRequired => "update_required", 403,
     StaleTimestamp => "clock_skew", 400,
     RateLimited => "rate_limited", 429,
     ServerBusy => "server_busy", 429,
@@ -82,6 +83,7 @@ impl From<&Rejection> for Refusal {
             Rejection::RateLimited { .. } => Refusal::RateLimited,
             Rejection::ServerBusy { .. } => Refusal::ServerBusy,
             Rejection::BadSignature => Refusal::BadSignature,
+            Rejection::UpdateRequired { .. } => Refusal::UpdateRequired,
             Rejection::Unauthorised(Unauthorised::NoRoster) => Refusal::NoRoster,
             Rejection::Unauthorised(Unauthorised::Unregistered { .. }) => {
                 Refusal::LeiosKeyUnregistered

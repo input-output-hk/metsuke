@@ -138,34 +138,75 @@ select t, pool, agent, live_mb, max_slop_mb,
              / nullif(wall_ms - lag(wall_ms) over w, 0) as gc_pct
 from pivoted window w as (partition by pool, agent order by t);
 
--- Every endorsement block this node saw, and what happened to it. A row where
--- announced_at is null but forged_at is not is an EB that never left.
+-- One row per observed endorser block and agent across node versions.
+-- Quorum events name a ranking block. Only attribute them when
+-- this agent recorded an unambiguous ranking block to EB association.
 create or replace view eb_lifecycle as
-with ev as (
-  select coalesce(data->>'$.ebHash', data->>'$.hash') as eb, ns, t, pool, agent, data
+with events as (
+  select pool, agent, t, ns, data,
+    case
+      when ns like 'ChainDB.%' then null
+      when ns = 'Forge.Loop.ForgedEndorserBlock' then data->>'$.endorserBlock.hash'
+      when ns = 'Forge.Loop.ForgedBlock' then data->>'$.certifiedEndorserBlock'
+      when ns = 'LeiosNotify.Remote.Receive.BlockAnnouncement' then data->>'$.msg.ebHash'
+      when ns like 'Consensus.LeiosKernel.Block%' then coalesce(data->>'$.ebHash', data->>'$.hash')
+      else data->>'$.ebHash'
+    end as eb,
+    case when ns = 'Forge.Loop.ForgedEndorserBlock' then data->>'$.rankingBlock'
+         else data->>'$.rbHash' end as rb
   from trace
-  where json_exists(data, '$.ebHash') or ns like 'Consensus.LeiosKernel.Block%')
+  where ns like 'Consensus.Leios%' or ns like 'Leios.Voting.%'
+     or ns like 'LeiosFetch.Client.%' or ns in (
+       'ChainDB.AddBlockEvent.AddedToCurrentChain', 'ChainDB.AddBlockEvent.SwitchedToAFork',
+       'Forge.Loop.ForgedEndorserBlock', 'Forge.Loop.ForgedBlock',
+       'LeiosNotify.Remote.Receive.BlockAnnouncement',
+       'Leios.VoteState.Certified', 'Leios.VoteState.QuorumMissed')),
+-- Relays can observe the link without forging or voting. Each adopted
+-- ranking block names the EB it announces separately from any it certifies.
+observations as (
+  select pool, agent, rb, eb from events
+  union all
+  select pool, agent, entry->>'$.block.hash', entry->>'$.announces'
+  from (
+    select pool, agent, unnest(json_extract(data, '$.leiosBlocks[*]')) as entry
+    from events where ns like 'ChainDB.%')),
+links as (
+  select pool, agent, rb, min(eb) as eb from observations
+  where rb is not null and eb is not null
+  group by pool, agent, rb having count(distinct eb) = 1),
+ev as (
+  select pool, agent, t, ns, data, eb from events where eb is not null
+  union all
+  select pool, agent, t, ns, data, links.eb
+  from events join links using (pool, agent, rb)
+  where events.eb is null and ns in ('Consensus.LeiosKernel.Certified',
+    'Leios.VoteState.Certified', 'Leios.VoteState.QuorumMissed'))
 select eb, pool, agent,
-  min(t) filter (where ns = 'Consensus.LeiosKernel.BlockForged')          as forged_at,
-  min(t) filter (where ns = 'Consensus.LeiosKernel.BlockAnnounced')       as announced_at,
+  min(t) filter (where ns in ('Consensus.LeiosKernel.BlockForged', 'Forge.Loop.ForgedEndorserBlock')) as forged_at,
+  min(t) filter (where ns = 'Consensus.LeiosKernel.BlockAnnounced') as announced_at,
   min(t) filter (where ns = 'Consensus.LeiosKernel.AnnouncementAccepted') as accepted_at,
-  min(t) filter (where ns = 'Consensus.LeiosKernel.BlockAcquired')        as acquired_at,
-  min(t) filter (where ns = 'Consensus.LeiosKernel.BlockCertified')       as certified_at,
-  any_value(data->>'$.reason') filter (where ns = 'Consensus.LeiosKernel.NotVoted') as not_voted_reason,
-  bool_or(ns = 'Consensus.LeiosKernel.BlockPointMissing')                 as point_missing,
+  min(t) filter (where ns in ('Consensus.LeiosKernel.BlockAcquired', 'LeiosFetch.Client.BlockAcquired')) as acquired_at,
+  min(t) filter (where ns in ('Consensus.LeiosKernel.BlockCertified', 'Consensus.LeiosKernel.Certified',
+                             'Leios.VoteState.Certified')) as certified_at,
+  any_value(data->>'$.reason') filter (where ns in ('Consensus.LeiosKernel.NotVoted', 'Leios.Voting.NotVoted')) as not_voted_reason,
+  bool_or(ns = 'Consensus.LeiosKernel.BlockPointMissing') as point_missing,
   any_value((data->>'$.announcementAgeSeconds')::double)
-    filter (where ns = 'Consensus.LeiosKernel.AnnouncementAccepted')      as announcement_age_s,
-  any_value((data->>'$.ebBodySize')::bigint)
-    filter (where ns = 'Consensus.LeiosKernel.AnnouncementAccepted')      as eb_body_size
+    filter (where ns = 'Consensus.LeiosKernel.AnnouncementAccepted') as announcement_age_s,
+  any_value(coalesce(data->>'$.ebBodySize', data->>'$.msg.ebBodySize')::bigint)
+    filter (where ns in ('Consensus.LeiosKernel.AnnouncementAccepted', 'LeiosNotify.Remote.Receive.BlockAnnouncement')) as eb_body_size,
+  min(t) filter (where ns in ('Consensus.LeiosPeer.Announcement', 'LeiosNotify.Remote.Receive.BlockAnnouncement')) as received_at,
+  min(t) filter (where ns in ('Consensus.LeiosKernel.BlockTxsAcquired', 'LeiosFetch.Client.BlockTxsAcquired')) as txs_acquired_at,
+  min(t) filter (where ns = 'Leios.VoteState.QuorumMissed') as quorum_missed_at,
+  min(t) filter (where ns = 'Forge.Loop.ForgedBlock') as certificate_forged_at
 from ev group by 1, 2, 3;
 
--- What each upstream peer delivered, by connection.
+-- Received announcements count even if the node later ignores them.
 create or replace view peer_activity as
 select pool, agent, data->>'$.peer.connectionId' as connection_id,
        count(*) as announcements,
-       count(distinct data->>'$.ebHash') as distinct_ebs,
+       count(distinct coalesce(data->>'$.ebHash', data->>'$.msg.ebHash')) as distinct_ebs,
        min(t) as first_seen, max(t) as last_seen
-from trace where ns = 'Consensus.LeiosPeer.Announcement'
+from trace where ns in ('Consensus.LeiosPeer.Announcement', 'LeiosNotify.Remote.Receive.BlockAnnouncement')
 group by 1, 2, 3;
 
 -- What the archive is spent on. Consensus.LeiosPeer.Msg carries a Haskell Show

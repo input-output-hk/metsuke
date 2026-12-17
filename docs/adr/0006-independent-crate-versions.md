@@ -20,6 +20,22 @@ read from the workspace at server compile time. The client logs a journald
 warning when it is older. Release cadence is the filter. A client version is
 tagged only when operators should take it.
 
+## Minimum supported agent (2026-12-17)
+
+Leios events moved outside the prefixes that older agents select.
+Successful metrics uploads can conceal this loss. Server 0.3.1 therefore
+requires agent 0.2.3 or newer for both submission types, effective on deploy.
+The server manifest sets this minimum independently of `latest_version`.
+An ordinary client patch can still use the ACK warning alone.
+
+Check the authenticated envelope's release number before charging the pool or
+storing anything. Older or unparseable versions receive HTTP 403 and an
+actionable upgrade message. The existing retry path retains the rows subject
+to spool eviction. After upgrade the agent seals them with its running
+version. Archive verification and downloads continue to accept old objects.
+The signed version is an operator claim. It cannot attest to the node's
+trace settings or the agent's filters.
+
 ## Consequences
 
 - A server-only fix bumps only the server and nudges nobody; shipping a client

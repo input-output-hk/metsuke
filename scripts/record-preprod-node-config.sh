@@ -10,7 +10,7 @@
 # nix/e2e-test.nix no longer cover.
 set -euo pipefail
 
-url="https://book.world.dev.cardano.org/environments-pre/leios/config.json"
+url="https://book.play.dev.cardano.org/environments-pre/leios/config.json"
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="$repo/nix/fixtures/leios-preprod-node-config.json"

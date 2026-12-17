@@ -1011,12 +1011,17 @@ fn the_shipped_config_and_unit_are_carried_whole() {
 }
 
 #[test]
-fn the_page_nudges_towards_the_agent_version_this_server_was_built_with() {
-    assert!(
-        support::test_pages()
-            .quickstart
-            .contains(metsuke_server::CLIENT_VERSION)
-    );
+fn the_page_distinguishes_the_required_and_advertised_agent_versions() {
+    let page = &support::test_pages().quickstart;
+    assert!(page.contains(&format!(
+        "built against agent {}",
+        metsuke_server::CLIENT_VERSION
+    )));
+    assert!(page.contains(&format!(
+        "All uploads require agent {}",
+        metsuke_server::MINIMUM_AGENT_VERSION
+    )));
+    assert_eq!(page.matches(r#"id="updating""#).count(), 1);
 }
 
 /// The node-config section tells an operator to open exactly the endpoint the
@@ -1163,15 +1168,18 @@ fn every_named_namespace_carries_its_own_severity() {
     assert_eq!(snippets.len(), 2, "the page lost a TraceOptions snippet");
     // The second: step 5's, the namespace keys.
     let traces = &snippets[1];
-    assert!(
-        !instructions::NAMED_NAMESPACES.is_empty(),
-        "an empty list would assert nothing below"
-    );
-    for namespace in instructions::NAMED_NAMESPACES {
-        assert_eq!(
-            traces["TraceOptions"][namespace]["severity"], "Info",
-            "{namespace} inherits the root severity"
-        );
+    for (name, entry) in traces["TraceOptions"].as_object().unwrap() {
+        let severity = match name.as_str() {
+            "Leios.VoteState.VoteAdded"
+            | "LeiosFetch.Client"
+            | "LeiosNotify.Remote.Receive.BlockAnnouncement" => "Debug",
+            _ => "Info",
+        };
+        assert_eq!(entry["severity"], severity, "{name}");
+        assert_eq!(entry["maxFrequency"], 0, "{name}");
+        if name.starts_with("ChainDB.") {
+            assert_eq!(entry["detail"], "DDetailed");
+        }
     }
 }
 
@@ -1224,16 +1232,12 @@ fn shipped_namespaces(config_example: &str) -> Vec<String> {
 fn the_node_config_step_covers_every_namespace_the_agent_selects() {
     let namespaces = shipped_namespaces(instructions::CONFIG_EXAMPLE);
     assert!(!namespaces.is_empty(), "the needle found no namespaces");
+    let page = instructions::details(instructions::CONFIG_EXAMPLE, &public_url());
+    let options = trace_options(&page);
+    let traces = options[1]["TraceOptions"].as_object().unwrap();
+    assert_eq!(traces.len(), namespaces.len());
     for namespace in namespaces {
-        // Either direction: the agent selects by prefix, so its rule may sit
-        // above the node's namespace or below it.
-        let named = instructions::NAMED_NAMESPACES
-            .iter()
-            .any(|key| key.starts_with(&namespace) || namespace.starts_with(key));
-        assert!(
-            named,
-            "the node-config step never makes the node emit {namespace:?}"
-        );
+        assert!(traces.contains_key(&namespace), "{namespace}");
     }
 }
 
@@ -1253,14 +1257,7 @@ fn the_trace_step_cannot_disturb_the_root_entry() {
         !traces.contains_key(""),
         "the trace snippet carries a root entry: {traces:?}"
     );
-    // A literal, not NAMED_NAMESPACES.len(): comparing the snippet against the
-    // const it was built from is 0 == 0 on an empty const, and "touches no
-    // root" would then be true of nothing.
-    assert_eq!(
-        traces.len(),
-        4,
-        "the trace snippet names a different number of namespaces: {traces:?}"
-    );
+    assert_eq!(traces.len(), 12);
 }
 
 /// Where the binary, its config and the signing key go is what the shipped

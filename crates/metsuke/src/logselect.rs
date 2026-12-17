@@ -15,6 +15,7 @@ use metsuke_wire::envelope::{TraceLine, TraceLineError};
 /// The rules in force, which only `new` builds.
 #[derive(Debug)]
 pub struct SelectConfig {
+    legacy_roots: bool,
     namespaces: Vec<String>,
     excludes: Vec<String>,
 }
@@ -49,16 +50,43 @@ impl SelectConfig {
                 });
             }
         }
+        // The old default roots alone still block current Leios events
+        // when the operator inherits the new selection.
+        let legacy_roots = roots.iter().any(|root| root == "Consensus")
+            && roots
+                .iter()
+                .all(|root| matches!(root.as_str(), "Consensus" | "ChainDB" | "Forge"));
         Ok(SelectConfig {
+            legacy_roots,
             namespaces,
             excludes,
         })
+    }
+
+    fn keeps(&self, namespace: &str) -> bool {
+        self.namespaces.iter().any(|rule| is_under(namespace, rule))
+            && !self.excludes.iter().any(|rule| is_under(namespace, rule))
+    }
+
+    /// Detect filters copied from an older node configuration.
+    pub fn legacy_leios_only(&self) -> bool {
+        (self.legacy_roots
+            || self.keeps("Consensus.LeiosKernel.Voted")
+            || self.keeps("Consensus.LeiosPeer.Announcement"))
+            && ![
+                "Leios.Voting.Voted",
+                "Leios.VoteState.Certified",
+                "LeiosFetch.Client.BlockAcquired",
+                "LeiosNotify.Remote.Receive.BlockAnnouncement",
+            ]
+            .iter()
+            .any(|ns| self.keeps(ns))
     }
 }
 
 /// What one line is. The node prints its whole `NodeConfiguration` before the
 /// tracing system is up, so a line declaring no namespace is a normal thing to
-/// meet once per node start and is skipped like any other unwanted line.
+/// meet during node startup and is skipped like any other unwanted line.
 #[derive(Debug, PartialEq)]
 pub enum Selection {
     Ship(TraceLine),
@@ -88,7 +116,7 @@ impl<'a> Fields<'a> {
 /// Whether `candidate` is `prefix` or sits under it, by segment: `Consensus.Leios`
 /// reaches neither `Consensus.LeiosPeer` nor anything else, so a rule names a
 /// namespace the node emits or it selects nothing.
-fn is_under(candidate: &str, prefix: &str) -> bool {
+pub(crate) fn is_under(candidate: &str, prefix: &str) -> bool {
     candidate
         .strip_prefix(prefix)
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
@@ -100,16 +128,9 @@ pub fn select(config: &SelectConfig, line: &str) -> Selection {
         Err(TraceLineError::ReservedKey) => return Selection::ReservedKey,
         Err(TraceLineError::NotAnObject(_)) => return Selection::Skip,
     };
-    // An exclusion wins over the entry that selected the line, which is the
-    // only ordering that lets one name a namespace under a prefix the other
-    // keeps. The reverse would make an exclusion unreachable by construction.
-    let kept = Fields::of(&line).namespace.is_some_and(|namespace| {
-        config
-            .namespaces
-            .iter()
-            .any(|rule| is_under(namespace, rule))
-            && !config.excludes.iter().any(|rule| is_under(namespace, rule))
-    });
+    let kept = Fields::of(&line)
+        .namespace
+        .is_some_and(|ns| config.keeps(ns));
     match kept {
         true => Selection::Ship(line),
         false => Selection::Skip,

@@ -41,7 +41,9 @@ enum StartupError {
     Identity(#[from] IdentityError),
     #[error("cannot open spool: {0}")]
     Spool(#[from] SpoolError),
-    #[error("[log] selection rules: {0}")]
+    #[error(
+        "[log] {0}. Update namespaces and namespace_roots together or remove both to use defaults."
+    )]
     Selection(#[from] OutsideRoots),
     /// An operator who wrote `[log]` asked for these lines, so a journalctl
     /// that never follows fails the start rather than being retried every
@@ -243,6 +245,12 @@ fn start_trace_collection(
         log.namespaces.clone(),
         log.exclude_namespaces.clone(),
     )?;
+    if selection.legacy_leios_only() {
+        eprintln!(
+            "{WARNING}legacy Leios filters miss current events. Review or remove [log] \
+             namespace_roots, namespaces and exclude_namespaces."
+        );
+    }
     let backoff = Duration::from_secs(log.respawn_backoff_secs);
     // The exclusions are named on the same line as the selection, because a
     // namespace missing from the archive is otherwise indistinguishable from a

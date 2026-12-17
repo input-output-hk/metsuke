@@ -20,28 +20,28 @@
     "CHaP-tv": {
       "flake": false,
       "locked": {
-        "lastModified": 1791557770,
-        "narHash": "sha256-sOy9L/Q5G2okYvZ4PlH/XEFQQFUOasifDfcMipqz3MY=",
+        "lastModified": 1796163188,
+        "narHash": "sha256-xpd7Hs+5XiTmbgU0E8+vcV6YGEijyZ/1HcI8AkkdfP8=",
         "owner": "intersectmbo",
         "repo": "cardano-haskell-packages",
-        "rev": "0f444414db3931fb70d8667f4791dec49e1e23bf",
+        "rev": "c3ef9918279e39257cd915750b476e2607eadd1e",
         "type": "github"
       },
       "original": {
         "owner": "intersectmbo",
         "repo": "cardano-haskell-packages",
-        "rev": "0f444414db3931fb70d8667f4791dec49e1e23bf",
+        "rev": "c3ef9918279e39257cd915750b476e2607eadd1e",
         "type": "github"
       }
     },
     "CHaP_2": {
       "flake": false,
       "locked": {
-        "lastModified": 1796163188,
-        "narHash": "sha256-xpd7Hs+5XiTmbgU0E8+vcV6YGEijyZ/1HcI8AkkdfP8=",
+        "lastModified": 1797027007,
+        "narHash": "sha256-LW45s9yITuVpL/8gWjYsyo/Ws37O/H5j5NWtmxvMsSU=",
         "owner": "intersectmbo",
         "repo": "cardano-haskell-packages",
-        "rev": "c3ef9918279e39257cd915750b476e2607eadd1e",
+        "rev": "368c0ce260885e9558330d070a2f4753045f52e4",
         "type": "github"
       },
       "original": {
@@ -739,16 +739,16 @@
         "utils": "utils_3"
       },
       "locked": {
-        "lastModified": 1796423962,
-        "narHash": "sha256-GmBjgp/Lw0BoDlvyinHlMb0nFmR1da3lTnhetejJUY8=",
+        "lastModified": 1797293114,
+        "narHash": "sha256-Y1MImTAdiUYYR7VKg5yyAOI9l/AR9KmwXYcgnCiOLVU=",
         "owner": "intersectmbo",
         "repo": "cardano-node",
-        "rev": "e03416909feecf583004640c7b914b40f780f95c",
+        "rev": "abef1282d116c90edf22b16b859412eb19dc345d",
         "type": "github"
       },
       "original": {
         "owner": "intersectmbo",
-        "ref": "leios-main",
+        "ref": "leios-main-compat",
         "repo": "cardano-node",
         "type": "github"
       }
@@ -756,16 +756,16 @@
     "cardano-node-leios_2": {
       "flake": false,
       "locked": {
-        "lastModified": 1796428082,
-        "narHash": "sha256-RSKr29SE973UjWhNJVVXJ6DdQtaA54UTJbwdudORMo8=",
+        "lastModified": 1797301507,
+        "narHash": "sha256-+9gPkDe6n22Irb+z3eGoH/6eh6ZmopQo7jG4uG1XV50=",
         "owner": "input-output-hk",
         "repo": "ouroboros-leios",
-        "rev": "4ee73a9df23258279994142985e8c987e0dbc9a6",
+        "rev": "e57e20d8ad1bd4254e357e4981d566d757062e87",
         "type": "github"
       },
       "original": {
         "owner": "input-output-hk",
-        "ref": "refs/tags/rc-2026w49a",
+        "ref": "refs/tags/rc-2026w50",
         "repo": "ouroboros-leios",
         "type": "github"
       }
@@ -3873,11 +3873,11 @@
         "sodium": "sodium_3"
       },
       "locked": {
-        "lastModified": 1793669181,
-        "narHash": "sha256-wVSyFwCZ/gCIuXyZZ8mE4q6GuXee544EZFM/Yasf5Kg=",
+        "lastModified": 1797212721,
+        "narHash": "sha256-fn7nIx4ckODL0C1MyTAhO2IdVXht4MmROTFFBP0Rp8w=",
         "owner": "input-output-hk",
         "repo": "iohk-nix",
-        "rev": "dc79d0c8a9edbe5050e872e99023d64504caecc0",
+        "rev": "cea7b9b1a29bcc9be500c29659bc093a014c4ebc",
         "type": "github"
       },
       "original": {
@@ -4058,16 +4058,16 @@
         "pre-commit-hooks": "pre-commit-hooks_2"
       },
       "locked": {
-        "lastModified": 1796428082,
-        "narHash": "sha256-RSKr29SE973UjWhNJVVXJ6DdQtaA54UTJbwdudORMo8=",
+        "lastModified": 1797301507,
+        "narHash": "sha256-+9gPkDe6n22Irb+z3eGoH/6eh6ZmopQo7jG4uG1XV50=",
         "owner": "input-output-hk",
         "repo": "ouroboros-leios",
-        "rev": "4ee73a9df23258279994142985e8c987e0dbc9a6",
+        "rev": "e57e20d8ad1bd4254e357e4981d566d757062e87",
         "type": "github"
       },
       "original": {
         "owner": "input-output-hk",
-        "ref": "refs/tags/rc-2026w49a",
+        "ref": "refs/tags/rc-2026w50",
         "repo": "ouroboros-leios",
         "type": "github"
       }
