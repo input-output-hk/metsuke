@@ -93,7 +93,7 @@ fn header(key: &SigningKey, schema_version: u32) -> serde_json::Value {
         "schema_version": schema_version,
         "pool_id": pool_of(key).to_bech32(),
         "agent_id": test_agent_id().as_str(),
-        "agent_version": "0.1.0",
+        "agent_version": metsuke_server::CLIENT_VERSION,
         "counter": 1,
         "timestamp": "2025-08-12T12:00:00Z",
     })

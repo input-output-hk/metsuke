@@ -1009,6 +1009,7 @@ dependencies = [
  "metsuke-wire",
  "proptest",
  "rusty-s3",
+ "semver",
  "serde",
  "serde_json",
  "sha2",

@@ -451,6 +451,53 @@ fn a_resent_submission_is_stored_again_rather_than_refused() {
 }
 
 #[test]
+fn the_minimum_agent_version_applies_to_both_payloads_before_storage() {
+    let key = test_key();
+    let server = Server::start(&[pool_of(&key)]);
+    let mut metrics = envelope_now(&key, 1);
+    let mut logs = support::lines_envelope_at(
+        &key,
+        2,
+        OffsetDateTime::now_utc(),
+        vec![support::trace_line(r#"{"ns":"LeiosDB.Stats"}"#)],
+    );
+    for envelope in [&mut metrics, &mut logs] {
+        for version in ["0.2.1", "0.2.2", "0.2.3-rc.1", "unknown"] {
+            envelope.agent_version = version.to_string();
+            let (status, reason) = server.post(&key, envelope);
+            assert_eq!(status, 403, "{version}: {reason}");
+            assert!(
+                reason.contains("update required") && reason.contains("0.2.3"),
+                "{reason}"
+            );
+        }
+    }
+    assert!(!server.archive_root().exists());
+    let url = format!(
+        "http://{}{}",
+        server.metrics_address(),
+        metsuke_server::metrics::PATH
+    );
+    let body = agent()
+        .get(&url)
+        .call()
+        .unwrap()
+        .body_mut()
+        .read_to_string()
+        .unwrap();
+    assert!(
+        body.contains("metsuke_submissions_refused_total{reason=\"update_required\"} 8\n"),
+        "{body}"
+    );
+
+    // The same rows, signed again after upgrade. Compare versions numerically.
+    metrics.agent_version = "0.2.3".to_string();
+    logs.agent_version = "0.2.10+local".to_string();
+    assert_eq!(server.post(&key, &metrics).0, 200);
+    assert_eq!(server.post(&key, &logs).0, 200);
+}
+
+#[test]
 fn a_pool_off_the_allowlist_is_refused_and_stores_nothing() {
     let allowed = test_key();
     let stranger = other_key();

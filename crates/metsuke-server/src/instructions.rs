@@ -24,8 +24,8 @@ use metsuke_wire::envelope::{
 };
 use time::OffsetDateTime;
 
-use crate::CLIENT_VERSION;
 use crate::applications::{METADATA_KEY, METADATA_LABEL};
+use crate::{CLIENT_VERSION, MINIMUM_AGENT_VERSION};
 
 /// Where the quickstart is served. The root, because it is the only thing a
 /// person rather than a program comes here for.
@@ -563,6 +563,7 @@ pub fn quickstart(unit: &str, public_url: &url::Url, offered: &[File]) -> String
             ("DETAILS_PATH", DETAILS_PATH.to_string()),
             ("FILES_PREFIX", FILES_PREFIX.to_string()),
             ("CLIENT_VERSION", CLIENT_VERSION.to_string()),
+            ("MINIMUM_AGENT_VERSION", MINIMUM_AGENT_VERSION.to_string()),
             // Absolute, because these end up in a `curl` an operator runs
             // somewhere other than the browser that rendered the link.
             ("files_url", escape(files.as_str())),

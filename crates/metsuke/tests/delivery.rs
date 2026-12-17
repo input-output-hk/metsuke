@@ -538,3 +538,27 @@ fn the_spool_charges_a_row_what_the_server_inflates_for_it() {
 fn test_now() -> OffsetDateTime {
     OffsetDateTime::from_unix_timestamp_nanos(1_780_000_000_123_456_789).unwrap()
 }
+
+#[test]
+fn unacknowledged_rows_are_resealed_with_the_running_version_after_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let now = OffsetDateTime::UNIX_EPOCH;
+    let line = trace_line(r#"{"ns":"Consensus.LeiosKernel.Certified"}"#);
+    {
+        let mut delivery = temp_delivery(&dir);
+        delivery.push(&scrape_at(1)).unwrap();
+        temp_log_spool(&dir).push(&line).unwrap();
+        // An HTTP refusal acknowledges neither batch.
+        delivery.take_submission(now).unwrap().unwrap();
+        delivery.take_line_submission(now).unwrap().unwrap();
+    }
+    let mut delivery = temp_delivery(&dir);
+    let metrics = delivery.take_submission(now).unwrap().unwrap();
+    let logs = delivery.take_line_submission(now).unwrap().unwrap();
+    let metrics = envelope::open(&metrics.attestation, &metrics.wire_bytes, TEST_LIMITS).unwrap();
+    let logs = envelope::open(&logs.attestation, &logs.wire_bytes, TEST_LIMITS).unwrap();
+    assert_eq!(metrics.agent_version, metsuke::AGENT_VERSION);
+    assert_eq!(logs.agent_version, metsuke::AGENT_VERSION);
+    assert_eq!(scrapes_of(&metrics), [scrape_at(1)]);
+    assert_eq!(lines_of(&logs), [line]);
+}

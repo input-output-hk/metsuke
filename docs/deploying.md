@@ -224,6 +224,20 @@ The shipped rate limits are a runaway-agent backstop, not abuse control, and
 `metsuke-4zo.108` is where the measured numbers will land once the scrape
 cadence is settled. Until then they are guesses.
 
+### Minimum agent version
+
+Deploy the `client-v0.2.3` downloads with or before `server-v0.3.1`.
+The new server immediately refuses both logs and metrics from older agents
+with HTTP 403. Look for `update_required` in the refusal counter.
+Keep each agent's spool in place across the upgrade so retained rows can
+be retried. Operators must restart the agent after replacing it.
+
+When upgrading a node, check `/details#traces`. If an old `[log]` section
+sets `namespace_roots`, `namespaces` or `exclude_namespaces`, remove the
+overrides to inherit the defaults or update them together. Check node
+tracing too. `LeiosDB.Stats` should appear even between rounds.
+A successful metrics upload alone cannot confirm trace coverage.
+
 ## The node host
 
 cardano-node exposes nothing to scrape until its `TraceOptions` root entry names

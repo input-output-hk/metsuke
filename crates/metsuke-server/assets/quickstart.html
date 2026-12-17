@@ -333,10 +333,11 @@ installed is named to sort after anything host-wide, which is what the
 
 <h2 id="updating">Staying up to date</h2>
 
-<p>This server was built against agent {{CLIENT_VERSION}} and reports that
-version to every agent that uploads to it. Your agent logs a warning when its
-own version is older. To update, repeat step 1, then restart whatever runs
-it:</p>
+<p><strong>All uploads require agent {{MINIMUM_AGENT_VERSION}} or newer.</strong>
+Older agents retry until upgraded. Spool limits still apply.</p>
+
+<p>This server was built against agent {{CLIENT_VERSION}}. To update, repeat
+step 1, <a href="{{DETAILS_PATH}}#traces">check your filters</a> and restart.</p>
 
 <pre># Its own unit, or Metrics only
 sudo systemctl restart metsuke

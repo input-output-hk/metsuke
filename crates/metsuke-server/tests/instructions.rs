@@ -1011,12 +1011,17 @@ fn the_shipped_config_and_unit_are_carried_whole() {
 }
 
 #[test]
-fn the_page_nudges_towards_the_agent_version_this_server_was_built_with() {
-    assert!(
-        support::test_pages()
-            .quickstart
-            .contains(metsuke_server::CLIENT_VERSION)
-    );
+fn the_page_distinguishes_the_required_and_advertised_agent_versions() {
+    let page = &support::test_pages().quickstart;
+    assert!(page.contains(&format!(
+        "built against agent {}",
+        metsuke_server::CLIENT_VERSION
+    )));
+    assert!(page.contains(&format!(
+        "All uploads require agent {}",
+        metsuke_server::MINIMUM_AGENT_VERSION
+    )));
+    assert_eq!(page.matches(r#"id="updating""#).count(), 1);
 }
 
 /// The node-config section tells an operator to open exactly the endpoint the

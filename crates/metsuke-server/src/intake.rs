@@ -8,10 +8,11 @@
 //! out of bytes the signature already covered.
 
 use std::num::NonZeroUsize;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use metsuke_wire::envelope::{Ack, ContainerError, Header, HeaderError, PoolId, read_header};
 use metsuke_wire::journal::INFO;
+use semver::Version;
 use time::{Duration, OffsetDateTime};
 
 use crate::archive::{ArchiveError, Kind, ObjectName, Store, StoredSubmission};
@@ -20,6 +21,10 @@ use crate::config::IngestConfig;
 use crate::metrics::Metrics;
 use crate::ratelimit::{Charged, RateLimiter};
 use crate::roster::Roster;
+
+static MINIMUM: LazyLock<Version> = LazyLock::new(|| {
+    Version::parse(crate::MINIMUM_AGENT_VERSION).expect("valid minimum agent version in Cargo.toml")
+});
 
 /// Why the server refused. Every variant is the client's fault and its text
 /// is what the client logs, so each names what to change.
@@ -54,6 +59,10 @@ pub enum Rejection {
     ServerBusy { max: u32, window_secs: u32 },
     #[error("signature does not verify over the body as received")]
     BadSignature,
+    #[error(
+        "Metsuke update required. Install agent {minimum} or newer and restart. Check filters at /details#traces."
+    )]
+    UpdateRequired { minimum: &'static str },
     /// The key presented does not speak for the pool claimed, whatever it
     /// signed (`authority::Signed::authorised`).
     #[error(transparent)]
@@ -205,6 +214,16 @@ impl<A: Store> Intake<A> {
                 sealed_at: header.timestamp,
                 now,
                 max_secs,
+            }
+            .into());
+        }
+        // Check the signed claim before charging the pool. An upgrade seals
+        // the retained rows again with the running agent's version (ADR 0004).
+        if !Version::parse(&header.agent_version)
+            .is_ok_and(|version| version.cmp_precedence(&MINIMUM).is_ge())
+        {
+            return Err(Rejection::UpdateRequired {
+                minimum: crate::MINIMUM_AGENT_VERSION,
             }
             .into());
         }
