@@ -59,9 +59,7 @@ pub enum Rejection {
     ServerBusy { max: u32, window_secs: u32 },
     #[error("signature does not verify over the body as received")]
     BadSignature,
-    #[error(
-        "Metsuke update required. Install agent {minimum} or newer and restart. Check filters at /details#traces."
-    )]
+    #[error("Metsuke update required. Install agent {minimum} or newer and restart.")]
     UpdateRequired { minimum: &'static str },
     /// The key presented does not speak for the pool claimed, whatever it
     /// signed (`authority::Signed::authorised`).

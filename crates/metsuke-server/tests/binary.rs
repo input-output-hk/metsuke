@@ -453,7 +453,9 @@ fn a_resent_submission_is_stored_again_rather_than_refused() {
 #[test]
 fn the_minimum_agent_version_applies_to_both_payloads_before_storage() {
     let key = test_key();
-    let server = Server::start(&[pool_of(&key)]);
+    let server = Server::start_with(&[pool_of(&key)], |config, _| {
+        config.public_url = "https://telemetry.example.org:8443/".to_string();
+    });
     let mut metrics = envelope_now(&key, 1);
     let mut logs = support::lines_envelope_at(
         &key,
@@ -469,6 +471,12 @@ fn the_minimum_agent_version_applies_to_both_payloads_before_storage() {
             assert!(
                 reason.contains("update required") && reason.contains("0.2.3"),
                 "{reason}"
+            );
+            // Older agents log the bounded refusal text without resolving links.
+            let logged = metsuke_wire::http::one_line(reason);
+            assert!(
+                logged.ends_with("https://telemetry.example.org:8443/details#traces"),
+                "{logged}"
             );
         }
     }

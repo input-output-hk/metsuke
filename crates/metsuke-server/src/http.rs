@@ -113,6 +113,7 @@ fn html(body: bytes::Bytes) -> Answer {
 /// they came from, so a GET clones a refcount and not the document
 /// (metsuke-jfb.27).
 pub struct Pages {
+    traces_url: url::Url,
     quickstart: bytes::Bytes,
     details: bytes::Bytes,
     analysis: bytes::Bytes,
@@ -131,6 +132,7 @@ struct Served {
 impl From<instructions::Pages> for Pages {
     fn from(pages: instructions::Pages) -> Pages {
         Pages {
+            traces_url: pages.traces_url,
             quickstart: bytes::Bytes::from(pages.quickstart),
             details: bytes::Bytes::from(pages.details),
             analysis: bytes::Bytes::from(pages.analysis),
@@ -206,7 +208,7 @@ pub fn answer<A: Store + Bytes + List>(
             _ => wrong_method(&path, GET_HEAD),
         },
         SUBMIT_PATH => match request.method {
-            Method::Post => submit(intake, request),
+            Method::Post => submit(intake, pages, request),
             _ => wrong_method(SUBMIT_PATH, "POST"),
         },
         // Authentication comes before the method check: answering 405 first
@@ -349,11 +351,11 @@ fn unavailable(signer: Option<PoolId>, reason: &str, withheld: &str) -> Answer {
     refuse_withholding(signer, 503, reason.to_string(), Some(withheld.to_string()))
 }
 
-fn submit<A: Store>(intake: &Intake<A>, request: Request) -> Answer {
+fn submit<A: Store>(intake: &Intake<A>, pages: &Pages, request: Request) -> Answer {
     let headers = match request.submission {
         Ok(headers) => headers,
         Err(error) => {
-            return refuse_submission(intake.metrics(), None, Rejection::from(error).into());
+            return refuse_submission(intake.metrics(), pages, None, Rejection::from(error).into());
         }
     };
     let claimed = headers.pool_id();
@@ -369,7 +371,7 @@ fn submit<A: Store>(intake: &Intake<A>, request: Request) -> Answer {
             ),
             headers: Vec::new(),
         },
-        Err(error) => refuse_submission(intake.metrics(), Some(claimed), error),
+        Err(error) => refuse_submission(intake.metrics(), pages, Some(claimed), error),
     }
 }
 
@@ -377,11 +379,21 @@ fn submit<A: Store>(intake: &Intake<A>, request: Request) -> Answer {
 /// by its reason, then answered with that reason's status. With `panicked`,
 /// the one way to refuse a submission, so none can be answered and go
 /// uncounted. The archive's failure is withheld as `unavailable` withholds it.
-pub fn refuse_submission(metrics: &Metrics, signer: Option<PoolId>, error: IngestError) -> Answer {
+pub fn refuse_submission(
+    metrics: &Metrics,
+    pages: &Pages,
+    signer: Option<PoolId>,
+    error: IngestError,
+) -> Answer {
     let refusal = Refusal::from(&error);
     metrics.refused(refusal);
     let status = refusal.status();
     match error {
+        IngestError::Rejected(rejection @ Rejection::UpdateRequired { .. }) => refuse(
+            signer,
+            status,
+            format!("{rejection} Check filters at {}", pages.traces_url),
+        ),
         IngestError::Rejected(rejection) => refuse(signer, status, rejection.to_string()),
         IngestError::Archive(error) => refuse_withholding(
             signer,
