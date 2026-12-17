@@ -8,7 +8,17 @@ why. `metsuke-wire` is not released and does not appear.
 
 ### Unreleased
 
-Nothing since 0.2.2.
+Nothing since 0.2.3.
+
+### 0.2.3 — 2026-12-17
+
+- Collect Leios voting, quorum, fetch, announcement, database, fork and forge
+  traces by default. Remove the two legacy Consensus prefixes.
+- **Upgrade required for server 0.3.1.** Keep your existing log source.
+  If you copied the old filters, remove the three namespace overrides under
+  `[log]` or update them together. Legacy rules without a matching root
+  prevent startup. Check the node's tracing against `/details#traces` and
+  restart any service whose configuration changed.
 
 ### 0.2.2 — 2026-12-04
 
