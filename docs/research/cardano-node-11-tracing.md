@@ -19,6 +19,7 @@ The agent forwards it if the node emits it.
 | Body and closure | `LeiosFetch.Client.BlockAcquired` and `BlockTxsAcquired` | `ebHash`, `slot`, `age` |
 | Vote decision | `Leios.Voting.Voted` or `NotVoted` | `ebHash`, `rbHash` on a vote, `reason` on a refusal |
 | Quorum | `Leios.VoteState.VoteAdded`, `Certified`, `QuorumMissed` | `rbHash` |
+| Adopted RB announcing an EB | `ChainDB.AddBlockEvent.AddedToCurrentChain` or `SwitchedToAFork` | `block.hash` and `announces` in the same `leiosBlocks[]` entry |
 | EB forged | `Forge.Loop.ForgedEndorserBlock` | `endorserBlock.hash`, `rankingBlock` |
 | Certificate in a forged RB | `Forge.Loop.ForgedBlock` | optional `certifiedEndorserBlock` |
 

@@ -145,6 +145,7 @@ create or replace view eb_lifecycle as
 with events as (
   select pool, agent, t, ns, data,
     case
+      when ns like 'ChainDB.%' then null
       when ns = 'Forge.Loop.ForgedEndorserBlock' then data->>'$.endorserBlock.hash'
       when ns = 'Forge.Loop.ForgedBlock' then data->>'$.certifiedEndorserBlock'
       when ns = 'LeiosNotify.Remote.Receive.BlockAnnouncement' then data->>'$.msg.ebHash'
@@ -156,11 +157,21 @@ with events as (
   from trace
   where ns like 'Consensus.Leios%' or ns like 'Leios.Voting.%'
      or ns like 'LeiosFetch.Client.%' or ns in (
+       'ChainDB.AddBlockEvent.AddedToCurrentChain', 'ChainDB.AddBlockEvent.SwitchedToAFork',
        'Forge.Loop.ForgedEndorserBlock', 'Forge.Loop.ForgedBlock',
        'LeiosNotify.Remote.Receive.BlockAnnouncement',
        'Leios.VoteState.Certified', 'Leios.VoteState.QuorumMissed')),
+-- Relays can observe the link without forging or voting. Each adopted
+-- ranking block names the EB it announces separately from any it certifies.
+observations as (
+  select pool, agent, rb, eb from events
+  union all
+  select pool, agent, entry->>'$.block.hash', entry->>'$.announces'
+  from (
+    select pool, agent, unnest(json_extract(data, '$.leiosBlocks[*]')) as entry
+    from events where ns like 'ChainDB.%')),
 links as (
-  select pool, agent, rb, min(eb) as eb from events
+  select pool, agent, rb, min(eb) as eb from observations
   where rb is not null and eb is not null
   group by pool, agent, rb having count(distinct eb) = 1),
 ev as (

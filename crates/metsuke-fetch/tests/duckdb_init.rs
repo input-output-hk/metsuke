@@ -359,3 +359,35 @@ fn analytics_keeps_legacy_and_current_eb_events_distinct() {
     "#;
     assert_eq!(view(&archive, query).0, 2);
 }
+
+#[test]
+fn relay_quorum_uses_only_unambiguous_local_chaindb_announcements() {
+    let (_dir, archive) = synced_archive(6);
+    let query = r#"
+        create or replace view trace as
+        select pool, agent, t, ns, payload::json as data from (values
+          ('p', 'relay', 1, 'ChainDB.AddBlockEvent.AddedToCurrentChain',
+           '{"leiosBlocks":[{"block":{"hash":"r1"},"announces":"e1"}]}'),
+          ('p', 'relay', 2, 'ChainDB.AddBlockEvent.SwitchedToAFork',
+           '{"leiosBlocks":[{"block":{"hash":"r0"}},
+                            {"block":{"hash":"r2"},"announces":"e2"},
+                            {"block":{"hash":"r3"},"certifies":"e1"}]}'),
+          ('p', 'relay', 3, 'Leios.VoteState.Certified', '{"rbHash":"r1"}'),
+          ('p', 'relay', 4, 'Leios.VoteState.QuorumMissed', '{"rbHash":"r2"}'),
+          ('p', 'relay', 5, 'Leios.VoteState.QuorumMissed', '{"rbHash":"r3"}'),
+          ('p', 'other', 6, 'Leios.VoteState.Certified', '{"rbHash":"r1"}'),
+          ('q', 'relay', 7, 'Leios.VoteState.Certified', '{"rbHash":"r1"}'),
+          ('p', 'bp', 8, 'ChainDB.AddBlockEvent.AddedToCurrentChain',
+           '{"leiosBlocks":[{"block":{"hash":"r4"},"announces":"e4"}]}'),
+          ('p', 'bp', 9, 'Leios.Voting.Voted', '{"rbHash":"r4","ebHash":"conflict"}'),
+          ('p', 'bp', 10, 'Leios.VoteState.Certified', '{"rbHash":"r4"}')
+        ) as t(pool, agent, t, ns, payload);
+        select count(*) from eb_lifecycle
+        where pool = 'p' and agent = 'relay' and (
+          (eb = 'e1' and certified_at = 3 and quorum_missed_at is null) or
+          (eb = 'e2' and certified_at is null and quorum_missed_at = 4))
+        and (select count(*) from eb_lifecycle
+             where certified_at is not null or quorum_missed_at is not null) = 2
+    "#;
+    assert_eq!(view(&archive, query).0, 2);
+}
