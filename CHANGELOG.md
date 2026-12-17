@@ -188,7 +188,13 @@ act on. Nothing had shipped, so nobody had to.
 
 ### Unreleased
 
-Nothing since 0.2.1.
+Nothing since 0.2.2.
+
+### 0.2.2 — 2026-12-17
+
+This security **patch** updates `serde_json` to 1.0.157 to address
+RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659.
+Keep using your existing `--state` file and `--into` directory.
 
 ### 0.2.1 — 2026-12-04
 
