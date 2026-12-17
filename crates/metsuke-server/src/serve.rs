@@ -341,9 +341,12 @@ async fn handle<A: Store + ArchiveBytes + List + Send + Sync + 'static>(
             let max = serving.intake.max_body_bytes();
             match read_body(body, &parts.headers, max, read_timeout).await {
                 Ok(body) => blocking(serving, Request { body, ..decoded }).await,
-                Err(rejection) => {
-                    http::refuse_submission(serving.intake.metrics(), signer, rejection.into())
-                }
+                Err(rejection) => http::refuse_submission(
+                    serving.intake.metrics(),
+                    &serving.pages,
+                    signer,
+                    rejection.into(),
+                ),
             }
         }
     };

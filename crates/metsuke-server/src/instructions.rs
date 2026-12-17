@@ -341,7 +341,12 @@ pub fn pages(public_url: &url::Url, binaries: Vec<Binary>) -> Result<Pages, Shad
         served.push(file);
     }
     let files = served;
+    let mut traces_url = public_url
+        .join(DETAILS_PATH)
+        .expect("the details path joins onto an absolute URL");
+    traces_url.set_fragment(Some("traces"));
     Ok(Pages {
+        traces_url,
         quickstart: quickstart(UNIT_JOURNALD, public_url, &files),
         details: details(&pointed(CONFIG_EXAMPLE), public_url),
         analysis: analysis(public_url, &files),
@@ -352,6 +357,8 @@ pub fn pages(public_url: &url::Url, binaries: Vec<Binary>) -> Result<Pages, Shad
 /// What this module renders, held together so a caller cannot serve one and
 /// forget the others.
 pub struct Pages {
+    /// Agents log upgrade refusals as plain text, so the link needs an origin.
+    pub traces_url: url::Url,
     pub quickstart: String,
     pub details: String,
     pub analysis: String,
