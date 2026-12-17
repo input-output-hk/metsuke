@@ -149,33 +149,20 @@ not need it.</p>
 
 <h2 id="traces">What the node has to emit for trace lines</h2>
 
-<p>The metrics endpoint carries no per-event timestamps, so it cannot answer
-when an announcement arrived, when a block body and its closure were received,
-or when a quorum was reached. Those live in the node's trace stream, and the
-agent ships every field of the lines you select from it. It reads one field to
-decide whether to ship a line, and computes nothing from any of them.</p>
+<p><strong>Agent.</strong> Remove legacy <code>Consensus.LeiosKernel</code>
+and <code>Consensus.LeiosPeer</code> rules. To restore defaults, remove
+<code>namespace_roots</code>,
+<code>namespaces</code> and <code>exclude_namespaces</code> from <code>[log]</code>.
+Keep your source settings. For custom filters, see
+<a href="{{FILES_PREFIX}}config.example.toml">the example</a>.</p>
 
-<p>The published MusashiNet configuration already emits every one of them, so
-again there is nothing to do unless your node's tracing has diverged from it.
-These are the namespaces, as keys to merge into your
-<code>TraceOptions</code>:</p>
+<p><strong>Node.</strong> Merge missing settings into <code>TraceOptions</code>.
+Keep unrelated entries and the root settings. Received block announcements
+need Debug. <code>maxFrequency: 0</code> disables rate limiting.</p>
 
 <pre>{{traces}}</pre>
 
-<p><strong>Check before you add them.</strong> Your configuration may already
-set some of these, and merging replaces a key's whole entry, so these take the
-place of whatever severity or rate limit you had on those namespaces. It may
-also set rate limits on namespaces this snippet does not name; pasting over the
-object rather than merging into it would drop those too.</p>
-
-<p>Each namespace carries its own <code>severity</code>, so your node's root
-threshold is left as you have it and nothing here depends on where you set it.
-There is no <code>""</code> key in this snippet, so it cannot disturb the root
-entry the backend above touched. <code>maxFrequency: 0</code> is not a typo; it
-means no rate limit, and leaving it out silently caps the stream.</p>
-
-<p>Restart the node if you changed anything. What it emits is the same
-regardless of trace source; how the agent gets it is the choice below.</p>
+<p>Restart each service whose settings changed.</p>
 
 <h2 id="pipe">The pipe</h2>
 

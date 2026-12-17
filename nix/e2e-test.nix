@@ -621,14 +621,11 @@ let
             return value
 
 
-        # The namespaces this node reaches of the ones the shipped agent selects:
-        # one Leios line, the LeiosDB statistics the kernel reports every ten
-        # seconds whether or not a round runs (docs/adr/0010), and both block
-        # adoption events, which is why the node forges. The prototype's
-        # free-form `Consensus.LeiosKernel.Msg` it reached at start is gone
-        # since rc-2026w49.
+        # Even without a Leios round, the single producer emits periodic
+        # database statistics and forges and adopts ranking blocks.
         selected = [
-            "Consensus.LeiosKernel.Db",
+            "LeiosDB.Stats",
+            "Forge.Loop.ForgedBlock",
             "ChainDB.AddBlockEvent.AddedToCurrentChain",
             "Forge.Loop.AdoptedBlock",
         ]
@@ -996,7 +993,7 @@ let
             # severity it carries, and that it selected rather than forwarded is
             # the same assertion: Reflection is under no configured namespace, so
             # severity alone selects nothing. A severity check here would refuse
-            # Consensus.LeiosKernel's own Debug members, which are asked for.
+            # the Debug announcements the agent selects.
             assert not [ns for ns in namespaces if ns.startswith("Reflection.")], namespaces
             # Every line says which pool and machine wrote it (metsuke-jfb.3).
             assert all(

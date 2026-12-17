@@ -336,7 +336,7 @@ fn walk(archive: &Path) -> Vec<PathBuf> {
 /// Mixed archives span the namespace change. An RB-only quorum observation
 /// can only be joined through a link recorded by the same agent.
 #[test]
-fn analytics_keeps_legacy_and_w50_eb_events_distinct() {
+fn analytics_keeps_legacy_and_current_eb_events_distinct() {
     let (_dir, archive) = synced_archive(6);
     let query = r#"
         create or replace view trace as

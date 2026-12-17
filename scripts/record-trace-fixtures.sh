@@ -34,13 +34,8 @@ need() {
 }
 need nix jq cargo
 
-# The gate at the end replays the Leios window through nix/unit-test.nix, which
-# is a NixOS test and wants a hypervisor. Checked here rather than there,
-# because reaching that gate costs the whole capture.
-[ -w /dev/kvm ] || {
-  echo "error: /dev/kvm is not writable, and the gate this run ends with needs it" >&2
-  exit 1
-}
+# The NixOS gate below needs a builder with KVM. The daemon may use a
+# separate builder, so the recording shell need not have /dev/kvm itself.
 
 # The Leios source pinned in flake.nix, and the patched cardano-node rev its
 # own lock file pins, the same binary the proto-devnet demo runs. cardano-cli
@@ -229,12 +224,13 @@ wait || true
 # node2 or node3 is up to three VRFs.
 capture=$(for i in 1 2 3; do
   out="$workdir/node$i.stdout"
-  grep -q '"ns":"Consensus.LeiosKernel.BlockForged"' "$out" || continue
-  grep -q '"ns":"Consensus.LeiosPeer.Announcement"' "$out" || continue
-  echo "$(grep -o '"ns":"Consensus.Leios[^"]*"' "$out" | sort -u | wc -l) $out"
+  grep -q '"ns":"Forge.Loop.ForgedEndorserBlock"' "$out" || continue
+  grep -q '"ns":"LeiosNotify.Remote.Receive.BlockAnnouncement"' "$out" || continue
+  grep -q '"ns":"Leios.VoteState.Certified"' "$out" || continue
+  echo "$(grep -o '"ns":"Leios[^"]*"' "$out" | sort -u | wc -l) $out"
 done | sort -rn | head -1 | cut -d' ' -f2)
 [ -n "$capture" ] || {
-  echo "error: no node both forged and received an EB, see $workdir/node*.stdout" >&2
+  echo "error: no node forged, received and certified EBs, see $workdir/node*.stdout" >&2
   exit 1
 }
 
@@ -263,19 +259,17 @@ window_edge() {
 # measurement rather than a fixture; this script prints the histogram at the
 # end.
 #
-# Startup, through the first Leios line. Carries the one line on the stream
-# that is not JSON (cardano-node prints its NodeConfiguration before the
-# tracing system is up) and the Reflection.* traces that report which tracers
-# the config actually enabled.
-startup_end=$(window_edge "the startup window's end" first '"ns":"Consensus.LeiosKernel.Msg"')
+# Startup through the first LeiosDB statistics, including plain-text
+# diagnostics, NodeConfiguration and the Reflection.* traces.
+startup_end=$(window_edge "the startup window's end" first '"ns":"LeiosDB.Stats"')
 
-# The Leios round: from the first EB forged or announced to the last Leios
-# line. Unfiltered within the window. What the fixture is for is exercising
-# metsuke's own namespace and severity selection against everything the node
+# The Leios round: from the first EB forged or announced to the last
+# certification. Unfiltered within the window. What the fixture is for is exercising
+# metsuke's namespace selection against everything the node
 # emits alongside the traces that are wanted.
 leios_start=$(window_edge "the Leios window's start" first \
-  '"ns":"Consensus.LeiosKernel.BlockForged"\|"ns":"Consensus.LeiosPeer.Announcement"')
-leios_end=$(window_edge "the Leios window's end" last '"ns":"Consensus.Leios')
+  '"ns":"Forge.Loop.ForgedEndorserBlock"\|"ns":"LeiosNotify.Remote.Receive.BlockAnnouncement"')
+leios_end=$(window_edge "the Leios window's end" last '"ns":"Leios.VoteState.Certified"')
 
 # Both edges found and both windows cut before either is moved into place. The
 # two are one recording of one stream and are read as a pair, so a run that
@@ -328,8 +322,8 @@ echo
 echo "line rate over the whole capture, for spool sizing:"
 lines=$(wc -l <"$capture")
 bytes=$(stat -c%s "$capture")
-leios=$(grep -c '"ns":"Consensus.Leios' "$capture")
-echo "  $lines lines, $bytes bytes, $leios of them Consensus.Leios*"
+leios=$(grep -c '"ns":"Leios' "$capture")
+echo "  $lines lines, $bytes bytes, $leios of them Leios*"
 
 echo
 echo "namespaces in the Leios window:"

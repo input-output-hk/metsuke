@@ -15,6 +15,7 @@ use metsuke_wire::envelope::{TraceLine, TraceLineError};
 /// The rules in force, which only `new` builds.
 #[derive(Debug)]
 pub struct SelectConfig {
+    legacy_roots: bool,
     namespaces: Vec<String>,
     excludes: Vec<String>,
 }
@@ -49,7 +50,14 @@ impl SelectConfig {
                 });
             }
         }
+        // The old default roots alone still block current Leios events
+        // when the operator inherits the new selection.
+        let legacy_roots = roots.iter().any(|root| root == "Consensus")
+            && roots
+                .iter()
+                .all(|root| matches!(root.as_str(), "Consensus" | "ChainDB" | "Forge"));
         Ok(SelectConfig {
+            legacy_roots,
             namespaces,
             excludes,
         })
@@ -60,9 +68,10 @@ impl SelectConfig {
             && !self.excludes.iter().any(|rule| is_under(namespace, rule))
     }
 
-    /// A common upgrade trap when a pre-W50 selection was copied into TOML.
+    /// Detect filters copied from an older node configuration.
     pub fn legacy_leios_only(&self) -> bool {
-        (self.keeps("Consensus.LeiosKernel.Voted")
+        (self.legacy_roots
+            || self.keeps("Consensus.LeiosKernel.Voted")
             || self.keeps("Consensus.LeiosPeer.Announcement"))
             && ![
                 "Leios.Voting.Voted",

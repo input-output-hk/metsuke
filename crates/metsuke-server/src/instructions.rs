@@ -119,17 +119,6 @@ pub const NODE_UNIT: &str = include_str!("../../../contrib/cardano-node.service"
 pub const ANALYTICS_SQL: &str = include_str!("../../../docs/analytics.sql");
 pub const ARCHIVE_SQL: &str = include_str!("../../../docs/archive.sql");
 
-/// The node namespaces the trace step gives an explicit severity. These are the
-/// node's own namespaces, not the agent's selection prefixes: what a node emits
-/// and what the agent keeps are two settings in two files. Why each entry, and
-/// why each gets one: docs/research/cardano-node-11-tracing.md.
-pub const NAMED_NAMESPACES: [&str; 4] = [
-    "Consensus.LeiosKernel",
-    "Consensus.LeiosPeer",
-    "Forge.Loop.AdoptedBlock",
-    "ChainDB.AddBlockEvent.AddedToCurrentChain",
-];
-
 /// Where the downloadable files are served. The page links these rather than
 /// printing them, so an operator runs `curl -O` instead of selecting sixty
 /// lines out of a browser.
@@ -937,34 +926,24 @@ impl MetricsEndpoint {
     }
 }
 
-/// What a node has to be told before the trace namespaces the rewards program
-/// asked about reach a backend at all. Namespace keys only: it holds no `""`
-/// entry, so merging it cannot disturb the root the backend snippet touched, and
-/// an operator who already has these namespaces configured keeps whatever else
-/// they set on them. Why it sets no root `severity`: ADR 0010.
-///
-/// Free of `MetricsEndpoint`, unlike `backend_config`: the host and port went
-/// with the root entry this no longer writes.
+/// Legacy agent prefixes cause illegal namespace warnings on current nodes.
 fn trace_config() -> String {
-    let named = NAMED_NAMESPACES
-        .iter()
-        .map(|namespace| {
-            format!(
-                r#"
-    "{namespace}": {{ "severity": "Info", "maxFrequency": 0 }},"#
-            )
-        })
-        .collect::<String>();
-    // Each entry brings its own trailing comma, and the last one is not valid
-    // JSON. `trim_end_matches` rather than `strip_suffix` because an empty list
-    // leaves no comma to strip.
-    format!(
-        r#"{{
-  "TraceOptions": {{{}
-  }}
-}}"#,
-        named.trim_end_matches(',')
-    )
+    r#"{
+  "TraceOptions": {
+    "ChainDB.AddBlockEvent.AddedToCurrentChain": { "severity": "Info", "detail": "DDetailed", "maxFrequency": 0 },
+    "ChainDB.AddBlockEvent.SwitchedToAFork": { "severity": "Info", "detail": "DDetailed", "maxFrequency": 0 },
+    "Forge.Loop.AdoptedBlock": { "severity": "Info", "maxFrequency": 0 },
+    "Forge.Loop.ForgedBlock": { "severity": "Info", "maxFrequency": 0 },
+    "Forge.Loop.ForgedEndorserBlock": { "severity": "Info", "maxFrequency": 0 },
+    "Leios.Voting": { "severity": "Info", "maxFrequency": 0 },
+    "Leios.VoteState.VoteAdded": { "severity": "Debug", "maxFrequency": 0 },
+    "Leios.VoteState.Certified": { "severity": "Info", "maxFrequency": 0 },
+    "Leios.VoteState.QuorumMissed": { "severity": "Info", "maxFrequency": 0 },
+    "LeiosDB.Stats": { "severity": "Info", "maxFrequency": 0 },
+    "LeiosFetch.Client": { "severity": "Debug", "maxFrequency": 0 },
+    "LeiosNotify.Remote.Receive.BlockAnnouncement": { "severity": "Debug", "maxFrequency": 0 }
+  }
+}"#.to_string()
 }
 
 /// Which path out of the shipped unit's `ExecStart` a step needs.

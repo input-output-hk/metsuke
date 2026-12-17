@@ -127,6 +127,29 @@ fn binary_refuses_a_pool_id_the_signing_key_does_not_hash_to() {
     );
 }
 
+#[test]
+fn legacy_namespaces_without_custom_roots_explain_how_to_upgrade() {
+    let dir = tempfile::tempdir().unwrap();
+    let key = write_test_envelope(&dir);
+    let config = write_config(
+        &dir,
+        "http://127.0.0.1:9",
+        "[log]\nsource = \"pipe\"\nnamespaces = [\"Consensus.LeiosKernel\"]",
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_metsuke"))
+        .arg("--config")
+        .arg(config)
+        .arg("--signing-key")
+        .arg(key)
+        .output()
+        .unwrap();
+
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("Consensus.LeiosKernel"), "{stderr}");
+    assert!(stderr.contains("remove both to use defaults"), "{stderr}");
+}
+
 // The `[log]` startup path end to end: a journalctl that never follows ends the
 // start (`StartupError::TraceSource`), rather than leaving the agent up.
 #[test]

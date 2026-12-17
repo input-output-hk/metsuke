@@ -123,9 +123,7 @@ pub struct LogConfig {
     pub namespace_roots: Vec<String>,
     /// Namespace prefixes to ship (semantics: `logselect::SelectConfig`).
     pub namespaces: Vec<String>,
-    /// Namespace prefixes to drop out of what `namespaces` selected. Empty by
-    /// default: a deployment that wants everything under its prefixes is the
-    /// ordinary one.
+    /// Prefixes to drop from the selection. Empty by default.
     pub exclude_namespaces: Vec<String>,
     /// Trace-line spool cap (semantics: `spool::LogSpoolConfig`).
     pub log_max_bytes: u64,
@@ -284,9 +282,12 @@ fn default_upload_batch_max_bytes() -> u64 {
 /// a ceiling is to leave room under it while still naming a bound.
 fn default_log_namespace_roots() -> Vec<String> {
     vec![
-        "Consensus".to_string(),
         "ChainDB".to_string(),
         "Forge".to_string(),
+        "Leios".to_string(),
+        "LeiosDB".to_string(),
+        "LeiosFetch".to_string(),
+        "LeiosNotify".to_string(),
     ]
 }
 
@@ -295,10 +296,18 @@ fn default_log_namespace_roots() -> Vec<String> {
 /// docs/adr/0010.
 fn default_log_namespaces() -> Vec<String> {
     vec![
-        "Consensus.LeiosKernel".to_string(),
-        "Consensus.LeiosPeer".to_string(),
         "ChainDB.AddBlockEvent.AddedToCurrentChain".to_string(),
+        "ChainDB.AddBlockEvent.SwitchedToAFork".to_string(),
         "Forge.Loop.AdoptedBlock".to_string(),
+        "Forge.Loop.ForgedBlock".to_string(),
+        "Forge.Loop.ForgedEndorserBlock".to_string(),
+        "Leios.Voting".to_string(),
+        "Leios.VoteState.VoteAdded".to_string(),
+        "Leios.VoteState.Certified".to_string(),
+        "Leios.VoteState.QuorumMissed".to_string(),
+        "LeiosDB.Stats".to_string(),
+        "LeiosFetch.Client".to_string(),
+        "LeiosNotify.Remote.Receive.BlockAnnouncement".to_string(),
     ]
 }
 
@@ -308,11 +317,8 @@ fn default_pipe_queue_capacity() -> NonZeroUsize {
     NonZeroUsize::new(4096).expect("4096 is not zero")
 }
 
-/// 64 KiB, which is thirteen times the longest line any recorded node output
-/// holds: 4,914 bytes, and a startup line rather than a trace
-/// (`tests/fixtures/recordings`). Wide enough that no line a node writes to
-/// say something meets it, and narrow enough that what the node writes cannot
-/// decide how much this process allocates. In pipe mode the product with
+/// 64 KiB leaves headroom above the recorded node output while bounding
+/// allocations. In pipe mode the product with
 /// `pipe_queue_capacity` is what a queue full of lines at the bound costs.
 fn default_log_max_line_bytes() -> NonZeroUsize {
     NonZeroUsize::new(64 * 1024).expect("65536 is not zero")

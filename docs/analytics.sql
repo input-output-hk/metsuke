@@ -138,8 +138,8 @@ select t, pool, agent, live_mb, max_slop_mb,
              / nullif(wall_ms - lag(wall_ms) over w, 0) as gc_pct
 from pivoted window w as (partition by pool, agent order by t);
 
--- One row per observed endorser block and agent, across pre-W50 and W50
--- archives. Quorum events name a ranking block. Only attribute them when
+-- One row per observed endorser block and agent across node versions.
+-- Quorum events name a ranking block. Only attribute them when
 -- this agent recorded an unambiguous ranking block to EB association.
 create or replace view eb_lifecycle as
 with events as (

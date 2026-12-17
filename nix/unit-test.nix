@@ -378,7 +378,7 @@ pkgs.testers.runNixOSTest {
         tracing.wait_until_succeeds(
             "sqlite3 -readonly /var/lib/metsuke/spool.sqlite 'select line from log_lines'"
             " > /tmp/spooled"
-            " && grep -q '\"ns\":\"Consensus.LeiosKernel.Certified\"' /tmp/spooled"
+            " && grep -q '\"ns\":\"Leios.VoteState.Certified\"' /tmp/spooled"
         )
         import json
         # A spooled row is the wire line, stamped on the way in (metsuke-jfb.11),
@@ -396,12 +396,9 @@ pkgs.testers.runNixOSTest {
         assert all(line in recorded for line in lines), [
             line for line in lines if line not in recorded
         ]
-        # And the rules still filtered on the way: a quarter of the recording is
-        # the wire-level LeiosNotify chatter, which sits under no namespace the
-        # program asked for, and none of it arrived. Severity is not the test,
-        # because Consensus.LeiosKernel is configured at Debug on this network
-        # and its Debug members are as asked for as its Info ones.
-        assert not [line for line in lines if line["ns"].startswith("LeiosNotify.")], lines
+        # Keep received announcements and omit database writes.
+        assert any(line["ns"] == "LeiosNotify.Remote.Receive.BlockAnnouncement" for line in lines)
+        assert not any(line["ns"] == "LeiosDB.WriteJobDone" for line in lines)
 
     with subtest("the contrib unit runs the agent on a host that is not NixOS"):
         bare.wait_for_unit("metrics-endpoint.service")
@@ -468,7 +465,7 @@ pkgs.testers.runNixOSTest {
         # unit is the node's, so a consumer downstream still reads the node.
         piping.wait_until_succeeds(
             "journalctl -u node-stand-in.service"
-            " | grep -q '\"ns\":\"Consensus.LeiosKernel.Certified\"'"
+            " | grep -q '\"ns\":\"Leios.VoteState.Certified\"'"
         )
 
         # The pacing the drop-in sets, as systemd resolved it: a service.d
