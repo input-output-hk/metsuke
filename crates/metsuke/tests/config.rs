@@ -123,6 +123,48 @@ fn a_log_section_naming_only_the_host_s_paths_takes_the_shipped_defaults() {
 }
 
 #[test]
+fn inherited_namespaces_keep_the_narrower_prefix_at_segment_boundaries() {
+    let block = "LeiosFetch.Client.BlockAcquired";
+    let txs = "LeiosFetch.Client.BlockTxsAcquired";
+    for (roots, expected) in [
+        (vec![block], vec![block]),
+        (vec![block, txs], vec![block, txs]),
+        (vec![block, "LeiosFetch"], vec!["LeiosFetch.Client"]),
+        (vec!["LeiosFetch.Cl", "LeiosFetch.ClientExtra"], vec![]),
+    ] {
+        let toml = format!(
+            "{}\n{}\nnamespace_roots = {roots:?}",
+            minimal_toml(),
+            minimal_log_section()
+        );
+        let log = Config::from_toml(&toml).unwrap().log.unwrap();
+        assert_eq!(log.namespaces, expected, "roots = {roots:?}");
+    }
+}
+
+#[test]
+fn an_explicit_namespace_above_a_narrow_root_is_still_refused() {
+    let toml = format!(
+        r#"{}
+        [log]
+        source = "pipe"
+        namespace_roots = ["LeiosFetch.Client.BlockAcquired"]
+        namespaces = ["LeiosFetch.Client"]
+        "#,
+        minimal_toml()
+    );
+    let log = Config::from_toml(&toml).unwrap().log.unwrap();
+    assert!(
+        metsuke::logselect::SelectConfig::new(
+            &log.namespace_roots,
+            log.namespaces,
+            log.exclude_namespaces,
+        )
+        .is_err()
+    );
+}
+
+#[test]
 fn a_legacy_ceiling_keeps_the_upgrade_inside_the_operators_limits() {
     let toml = format!(
         "{}\n{}\nnamespace_roots = [\"Consensus\", \"ChainDB\", \"Forge\"]\n",

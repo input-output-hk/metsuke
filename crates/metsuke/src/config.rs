@@ -10,6 +10,7 @@ use std::time::Duration;
 use serde::Deserialize;
 
 use crate::endpoint::{MetricsUrl, UploadUrl};
+use crate::logselect::is_under;
 use crate::logsource::{JournalConfig, PipeConfig};
 use crate::sntp;
 use metsuke_wire::envelope::{AgentId, PoolId, SubmissionKey};
@@ -214,19 +215,10 @@ impl TryFrom<LogToml> for LogConfig {
                 })
             }
         };
-        // An operator may have pinned the old ceiling but left selection to
-        // us. Keep new defaults inside it. Explicit rules are still checked
-        // by SelectConfig::new and fail loudly if they exceed the ceiling.
-        let namespaces = toml.namespaces.unwrap_or_else(|| {
-            default_log_namespaces()
-                .into_iter()
-                .filter(|name| {
-                    toml.namespace_roots
-                        .iter()
-                        .any(|root| crate::logselect::is_under(name, root))
-                })
-                .collect()
-        });
+        // SelectConfig::new checks explicit rules against the ceiling as written.
+        let namespaces = toml
+            .namespaces
+            .unwrap_or_else(|| inherited_namespaces(&toml.namespace_roots));
         Ok(LogConfig {
             source,
             namespace_roots: toml.namespace_roots,
@@ -289,6 +281,20 @@ fn default_log_namespace_roots() -> Vec<String> {
         "LeiosFetch".to_string(),
         "LeiosNotify".to_string(),
     ]
+}
+
+/// Intersect the defaults with the host's ceiling. A root may cover a whole
+/// default prefix or allow only specific branches beneath it.
+fn inherited_namespaces(roots: &[String]) -> Vec<String> {
+    let mut selected = Vec::new();
+    for name in default_log_namespaces() {
+        if roots.iter().any(|root| is_under(&name, root)) {
+            selected.push(name);
+        } else {
+            selected.extend(roots.iter().filter(|root| is_under(root, &name)).cloned());
+        }
+    }
+    selected
 }
 
 /// What the rewards program asked for, as the namespaces a node actually emits.
