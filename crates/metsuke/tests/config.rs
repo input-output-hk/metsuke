@@ -103,6 +103,35 @@ fn a_log_section_naming_only_the_host_s_paths_takes_the_shipped_defaults() {
     assert_eq!(journal(&log).start_grace, Duration::from_secs(1));
 }
 
+#[test]
+fn a_legacy_ceiling_keeps_the_upgrade_inside_the_operators_limits() {
+    let toml = format!(
+        "{}\n{}\nnamespace_roots = [\"Consensus\", \"ChainDB\", \"Forge\"]\n",
+        minimal_toml(),
+        minimal_log_section()
+    );
+    for extra in [
+        "",
+        "namespaces = [\"Consensus.LeiosKernel\", \"Consensus.LeiosPeer\"]",
+    ] {
+        let log = Config::from_toml(&format!("{toml}{extra}"))
+            .unwrap()
+            .log
+            .unwrap();
+        let rules = metsuke::logselect::SelectConfig::new(
+            &log.namespace_roots,
+            log.namespaces,
+            log.exclude_namespaces,
+        )
+        .unwrap();
+        assert!(rules.legacy_leios_only());
+        assert_eq!(
+            metsuke::logselect::select(&rules, r#"{"ns":"Leios.Voting.Voted"}"#),
+            metsuke::logselect::Selection::Skip
+        );
+    }
+}
+
 // Neither path is guessable, so a section missing one has to say which.
 #[test]
 fn a_log_section_without_one_of_the_host_s_paths_fails_loudly() {

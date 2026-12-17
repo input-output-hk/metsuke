@@ -150,8 +150,7 @@ struct LogToml {
     max_line_bytes: NonZeroUsize,
     #[serde(default = "default_log_namespace_roots")]
     namespace_roots: Vec<String>,
-    #[serde(default = "default_log_namespaces")]
-    namespaces: Vec<String>,
+    namespaces: Option<Vec<String>>,
     #[serde(default)]
     exclude_namespaces: Vec<String>,
     #[serde(default = "default_log_max_bytes")]
@@ -217,10 +216,23 @@ impl TryFrom<LogToml> for LogConfig {
                 })
             }
         };
+        // An operator may have pinned the old ceiling but left selection to
+        // us. Keep new defaults inside it. Explicit rules are still checked
+        // by SelectConfig::new and fail loudly if they exceed the ceiling.
+        let namespaces = toml.namespaces.unwrap_or_else(|| {
+            default_log_namespaces()
+                .into_iter()
+                .filter(|name| {
+                    toml.namespace_roots
+                        .iter()
+                        .any(|root| crate::logselect::is_under(name, root))
+                })
+                .collect()
+        });
         Ok(LogConfig {
             source,
             namespace_roots: toml.namespace_roots,
-            namespaces: toml.namespaces,
+            namespaces,
             exclude_namespaces: toml.exclude_namespaces,
             log_max_bytes: toml.log_max_bytes,
             respawn_backoff_secs: toml.respawn_backoff_secs,
