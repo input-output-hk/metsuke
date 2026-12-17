@@ -88,7 +88,13 @@ deploy the release and the tag only a name for it, so this entry precedes a
 
 ### Unreleased
 
-Nothing since 0.3.1.
+Nothing since 0.3.2.
+
+### 0.3.2 — 2026-12-17
+
+This **patch** uses `public_url` to include the full link to the tracing
+instructions in HTTP 403 responses to outdated agents. The minimum agent
+version remains 0.2.3.
 
 ### 0.3.1 — 2026-12-17
 
