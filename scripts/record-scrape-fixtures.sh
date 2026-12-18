@@ -129,14 +129,15 @@ count_metrics() { grep -cvE '^#|^[[:space:]]*$'; }
 #
 # $3 is an optional second predicate for a state waiting cannot leave, and 3
 # is what it returns: the body is printed either way, so the caller can say
-# what the node had reached when it gave up.
+# what the node had reached when it gave up. $4 is the polling interval in
+# seconds. A short chain can finish replay within a single second.
 #
 # The abort is asked first, because both can hold at once: a node that crosses
 # $SYNC_BLOCKS and reaches the tip inside one scrape interval satisfies the
 # wanted predicate with a body that is no longer of the state it names. Asked
 # in the other order that body is what gets recorded.
 scrape_until() {
-  local deadline=$((SECONDS + $1)) predicate=$2 abort=${3:-} body
+  local deadline=$((SECONDS + $1)) predicate=$2 abort=${3:-} interval=${4:-1} body
   while [ "$SECONDS" -lt "$deadline" ]; do
     body=$(curl -sf -m 3 "$metrics_url" || true)
     if [ -n "$abort" ] && "$abort" "$body"; then
@@ -148,7 +149,7 @@ scrape_until() {
       return 0
     fi
     kill -0 "$node_pid" 2>/dev/null || return 2
-    sleep 1
+    sleep "$interval"
   done
   return 1
 }
@@ -204,22 +205,31 @@ case "$status" in
     ;;
   *) gave_up "$status" "never reached block $SYNC_BLOCKS" ;;
 esac
-printf '%s' "$bootstrap" >"$recordings/leios-testnet-relay-bootstrap.prom"
-echo "recorded: leios-testnet-relay-bootstrap.prom ($(count_metrics <<<"$bootstrap") metrics," \
-  "block $(sed -n 's/^cardano_node_metrics_blockNum_int //p' <<<"$bootstrap"))"
 
 echo
 echo "== replay: restarted onto the database it just built =="
 stop_node
 start_node
 
-# Ledger replay is the only state that emits blockReplayProgress, and it ends
-# when the node catches up to its own chain.
+# Replay progress can remain at 100 after the node starts reporting its tip.
+# The replay fixture must precede that first chain metric.
 replaying() { has_metric cardano_node_metrics_blockReplayProgress_real "$1"; }
-replay=$(scrape_until 300 replaying) ||
-  gave_up $? "blockReplayProgress never appeared within 300s"
+has_tip() {
+  has_metric cardano_node_metrics_blockNum_int "$1" ||
+    has_metric cardano_node_metrics_tipBlock "$1"
+}
+replay=$(scrape_until 300 replaying has_tip 0.05) || {
+  status=$?
+  if [ "$status" -eq 3 ]; then
+    echo "error: missed ledger replay; increase SYNC_BLOCKS" >&2
+    exit 1
+  fi
+  gave_up "$status" "blockReplayProgress never appeared within 300s"
+}
+
+# Keep the previous pair if either capture failed.
+printf '%s' "$bootstrap" >"$recordings/leios-testnet-relay-bootstrap.prom"
 printf '%s' "$replay" >"$recordings/leios-testnet-relay-replay.prom"
-echo "recorded: leios-testnet-relay-replay.prom ($(count_metrics <<<"$replay") metrics)"
 
 echo
 # tests/scrape.rs pins no value out of these two bodies. It asserts which
