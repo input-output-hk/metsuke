@@ -498,10 +498,16 @@ fn the_minimum_agent_version_applies_to_both_payloads_before_storage() {
         "{body}"
     );
 
-    // The same rows, signed again after upgrade. Compare versions numerically.
-    metrics.agent_version = "0.2.3".to_string();
+    // The minimum still uploads both payloads when a newer client is advertised.
+    for envelope in [&mut metrics, &mut logs] {
+        envelope.agent_version = "0.2.3".to_string();
+        let (status, body) = server.post(&key, envelope);
+        assert_eq!(status, 200, "{body}");
+        let ack: Ack = serde_json::from_str(&body).unwrap();
+        assert_eq!(ack.latest_version, metsuke_server::CLIENT_VERSION);
+    }
+    // Compare versions numerically.
     logs.agent_version = "0.2.10+local".to_string();
-    assert_eq!(server.post(&key, &metrics).0, 200);
     assert_eq!(server.post(&key, &logs).0, 200);
 }
 

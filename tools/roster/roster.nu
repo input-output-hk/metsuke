@@ -26,9 +26,9 @@ def demand [value: any, name: string] {
 # a re-registration has announced for the next epoch, together. ADR 0011 has why
 # both.
 #
-# The two halves are in two shapes: the key in force is the entry's own
-# `blsKey.bksKey`, and the announced one sits in `futureStakePoolParams`, a
-# StakePoolParams whose hand-written ToJSON emits it as `blsKey.blsPubKey`.
+# cardano-cli 11.8 renamed the current key from `blsKey.bksKey` to
+# `blsKey.key`. The announced key still uses `blsKey.blsPubKey` inside
+# `futureStakePoolParams`.
 # `futureStakePoolParams` is null for every pool that has not re-registered.
 #
 # A half carrying no key lists none rather than failing here: what to do about a
@@ -38,7 +38,7 @@ def demand [value: any, name: string] {
 export def keys-of []: record -> list<string> {
   let entry = $in
   [
-    ($entry | get --optional blsKey.bksKey)
+    ($entry | get --optional blsKey.key | default ($entry | get --optional blsKey.bksKey))
     ($entry | get --optional futureStakePoolParams.blsKey.blsPubKey)
   ]
   | where {|key| $key != null }

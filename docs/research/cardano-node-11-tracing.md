@@ -5,10 +5,11 @@ and node version from a cardano-node 11 block producer WITHOUT running cardano-t
 Covers the new trace-dispatcher system, built-in EKG/Prometheus metrics, the local
 node-to-client socket, and version discovery, then gives a recommendation.
 
-## Leios trace mapping (2026-12-17)
+## Leios trace mapping (2026-12-18)
 
-Verified against `rc-2026w50` using `nix/fixtures/leios-preprod-node-config.json`
-and the defaults in `contrib/config.example.toml`. The deployed config enables
+Verified on `rc-2026w51` with the defaults in `contrib/config.example.toml`.
+The respin's `TraceOptions` match `nix/fixtures/leios-preprod-node-config.json`.
+The deployed config enables
 `LeiosNotify.Remote.Receive.BlockAnnouncement` at Debug and `Leios` at Info.
 The latter suppresses `Leios.Voting.EbTxValidated`, a Debug event per transaction.
 The agent forwards it if the node emits it.
@@ -19,6 +20,7 @@ The agent forwards it if the node emits it.
 | Body and closure | `LeiosFetch.Client.BlockAcquired` and `BlockTxsAcquired` | `ebHash`, `slot`, `age` |
 | Vote decision | `Leios.Voting.Voted` or `NotVoted` | `ebHash`, `rbHash` on a vote, `reason` on a refusal |
 | Quorum | `Leios.VoteState.VoteAdded`, `Certified`, `QuorumMissed` | `rbHash` |
+| Adaptive endorsement decision | `Leios.AdaptiveEndorsements.Sample` | `ebHash`, `slot`, `certifiable`, `quorumReached`, `capacityScale` |
 | Adopted RB announcing an EB | `ChainDB.AddBlockEvent.AddedToCurrentChain` or `SwitchedToAFork` | `block.hash` and `announces` in the same `leiosBlocks[]` entry |
 | EB forged | `Forge.Loop.ForgedEndorserBlock` | `endorserBlock.hash`, `rankingBlock` |
 | Certificate in a forged RB | `Forge.Loop.ForgedBlock` | optional `certifiedEndorserBlock` |

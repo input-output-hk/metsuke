@@ -18,8 +18,7 @@ scrape (`*.prom`, replayed via wiremock in tests/scrape.rs) and the
   No provenance: every value in them is invented, which is why they live
   apart from the recordings.
 
-Which node state each `.prom` cassette holds, because the metric set is a
-function of that state and not of the node's version:
+The metrics in each `.prom` cassette depend on node state and capture time.
 
 - `leios-testnet-relay-bootstrap.prom` and `leios-testnet-relay-replay.prom`
   are one relay on the public Leios testnet, syncing from its bootstrap peers
@@ -27,6 +26,13 @@ function of that state and not of the node's version:
   restart reports ledger replay. `scripts/record-scrape-fixtures.sh` records
   both in one run, and says there why it refreshes the testnet config instead
   of taking the pinned tag's snapshot.
+  For W51 we used Playground's respin config while the published config
+  still pointed to the previous genesis. The chain was shorter than the
+  default 8,000 blocks, so we set `SYNC_BLOCKS=1150`.
+  The bootstrap scrape at block 1,837 had 119 samples,
+  down from 237. On a repeat run, all 118 missing egress, mux, localMux,
+  txSubmission and LeiosDB series appeared within 12 seconds of startup,
+  after the relay had caught up.
 - `leios-testnet-bp.prom` is one scrape taken by hand from a block producer
   on the same testnet, kept because a relay never forges and so no recorder
   driving one produces the forge counters this body carries. Nothing

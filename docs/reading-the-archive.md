@@ -318,6 +318,31 @@ Three of them are a good first look at an archive you have not seen before.
 cadence one was configured for. `forge_scoreboard` is one row per scrape of the
 block producer's counters, with the deltas between scrapes beside them.
 
+## Adaptive endorsements
+
+With `docs/analytics.sql` loaded, match each capacity decision to the same
+agent's observations of that endorser block. The left join keeps samples
+even when the agent recorded no other events for the block.
+
+```sql
+select t.t, t.pool, t.agent, t.data->>'$.ebHash' as eb,
+       (t.data->>'$.slot')::bigint as slot,
+       (t.data->>'$.certifiable')::boolean as certifiable,
+       (t.data->>'$.quorumReached')::boolean as quorum_reached,
+       (t.data->>'$.capacityScale')::double as capacity_scale,
+       e.certified_at, e.quorum_missed_at
+from trace t
+left join eb_lifecycle e
+  on e.pool = t.pool and e.agent = t.agent and e.eb = (t.data->>'$.ebHash')
+where t.ns = 'Leios.AdaptiveEndorsements.Sample'
+order by t.t;
+```
+
+`certifiable` says whether the next ranking block's slot allowed certification
+of the announcement. The node can reach quorum even when that flag
+is false. `capacity_scale` is the fraction of the protocol limit the node
+will use for subsequent forging. Missing samples do not imply a missed quorum.
+
 ## What a gap in an agent's sequence numbers is
 
 What a gap in `counter` says, and what it does not, is in

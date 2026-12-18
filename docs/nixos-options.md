@@ -318,7 +318,7 @@ null or (list of string)
 
 
 *Default:*
-\[“ChainDB\.AddBlockEvent\.AddedToCurrentChain”, “ChainDB\.AddBlockEvent\.SwitchedToAFork”, “Forge\.Loop\.AdoptedBlock”, “Forge\.Loop\.ForgedBlock”, “Forge\.Loop\.ForgedEndorserBlock”, “Leios\.Voting”, “Leios\.VoteState\.VoteAdded”, “Leios\.VoteState\.Certified”, “Leios\.VoteState\.QuorumMissed”, “LeiosDB\.Stats”, “LeiosFetch\.Client”, “LeiosNotify\.Remote\.Receive\.BlockAnnouncement”]
+\[“ChainDB\.AddBlockEvent\.AddedToCurrentChain”, “ChainDB\.AddBlockEvent\.SwitchedToAFork”, “Forge\.Loop\.AdoptedBlock”, “Forge\.Loop\.ForgedBlock”, “Forge\.Loop\.ForgedEndorserBlock”, “Leios\.AdaptiveEndorsements\.Sample”, “Leios\.Voting”, “Leios\.VoteState\.VoteAdded”, “Leios\.VoteState\.Certified”, “Leios\.VoteState\.QuorumMissed”, “LeiosDB\.Stats”, “LeiosFetch\.Client”, “LeiosNotify\.Remote\.Receive\.BlockAnnouncement”]
 
 *Declared by:*
  - [nix/agent-module\.nix](https://github.com/input-output-hk/metsuke/blob/main/nix/agent-module.nix)

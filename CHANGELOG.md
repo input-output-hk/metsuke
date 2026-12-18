@@ -8,7 +8,14 @@ why. `metsuke-wire` is not released and does not appear.
 
 ### Unreleased
 
-Nothing since 0.2.3.
+Nothing since 0.2.4.
+
+### 0.2.4 — 2026-12-18
+
+This **minor** update adds `Leios.AdaptiveEndorsements.Sample` to the
+default log filters. The upgrade is optional. On 0.2.3 or with custom filters,
+add the event to the full `[log].namespaces` list and restart the agent.
+Metrics-only setups are unchanged.
 
 ### 0.2.3 — 2026-12-17
 
@@ -88,7 +95,14 @@ deploy the release and the tag only a name for it, so this entry precedes a
 
 ### Unreleased
 
-Nothing since 0.3.2.
+Nothing since 0.3.3.
+
+### 0.3.3 — 2026-12-18
+
+- The roster generator reads current BLS keys from cardano-cli 11.8 and
+  earlier releases. If pool IDs changed, follow the [respin steps](docs/deploying.md#network-respins).
+- The tracing instructions include adaptive endorsements. The server
+  advertises agent 0.2.4 and still accepts 0.2.3 for both logs and metrics.
 
 ### 0.3.2 — 2026-12-17
 

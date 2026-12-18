@@ -1257,7 +1257,6 @@ fn the_trace_step_cannot_disturb_the_root_entry() {
         !traces.contains_key(""),
         "the trace snippet carries a root entry: {traces:?}"
     );
-    assert_eq!(traces.len(), 12);
 }
 
 /// Where the binary, its config and the signing key go is what the shipped

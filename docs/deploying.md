@@ -134,6 +134,24 @@ Leave the setting out entirely on a network with no Leios keys. Absent means
 Leios-signed submissions are refused with a reason, which is the right answer;
 an empty roster would be the same refusal with a worse one.
 
+## Network respins
+
+1. If the old deployment still accepts uploads, let agents drain their queues.
+   Then stop agents whose pool ID will change.
+2. Refresh the server allowlist from the new registrations and replace any
+   manual pool IDs. The roster supplies keys for pools, but cannot grant access.
+3. Use the new node's CLI. Once synced, run `systemctl start metsuke-roster.service`
+   and verify the new pool IDs (hex), keys and tip in the roster file. A failed
+   refresh leaves the previous file in place.
+4. Set each affected agent's `pool_id` and matching signing key. Give it a fresh
+   `spool_path`, for example `/var/lib/metsuke/spool-<new-pool-id>.sqlite`.
+   Keep the old database and any SQLite sidecar files together. Queued rows
+   already carry the old pool ID and cannot be sent under the new one.
+5. Start the agents and check that the server accepts uploads for the new IDs.
+
+Keep the existing spool for a software upgrade or signing key rotation when
+the pool and agent IDs stay the same.
+
 ## The server host
 
 Import `nixosModules.metsuke-server`. The module defaults `package`, so the
@@ -229,8 +247,9 @@ cadence is settled. Until then they are guesses.
 Deploy the `client-v0.2.3` downloads with or before `server-v0.3.1`.
 The new server immediately refuses both logs and metrics from older agents
 with HTTP 403. Look for `update_required` in the refusal counter.
-Keep each agent's spool in place across the upgrade so retained rows can
-be retried. Operators must restart the agent after replacing it.
+Keep each agent's spool in place across a software upgrade so retained rows can
+be retried. For changed pool IDs, follow the [respin steps](#network-respins).
+Operators must restart the agent after replacing it.
 
 When upgrading a node, check `/details#traces`. If an old `[log]` section
 sets `namespace_roots`, `namespaces` or `exclude_namespaces`, remove the

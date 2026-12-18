@@ -52,6 +52,16 @@ def the-recorded-answer-becomes-a-roster [] {
   assert equal ($roster.pools | columns | length) 3
 }
 
+# Replay the same rotation with the current-key field from cardano-cli 11.8.
+def both-cli-formats-produce-the-same-roster [] {
+  let answer = recorded
+  let pools = $answer.pool_state | items {|id, entry|
+    {($id): ($entry | update blsKey { rename --column {bksKey: key} })}
+  } | into record
+
+  assert equal ($answer | update pool_state $pools | as-file | from json) (generated)
+}
+
 # A roster nobody has updated is a roster that refuses whoever rotated, so where
 # it was taken has to travel with it.
 def the-tip-the-answer-was-taken-at-travels-with-it [] {
@@ -121,6 +131,7 @@ def a-key-that-is-not-192-bytes-is-an-error [] {
   let compressed = $KEY | str substring 0..191
 
   assert error { $entry | update blsKey.bksKey $compressed | keys-of }
+  assert error { $entry | insert blsKey.key $compressed | keys-of }
   assert error { $entry | update futureStakePoolParams.blsKey.blsPubKey "abcd" | keys-of }
 }
 
@@ -277,6 +288,7 @@ def the-attempt-count-is-what-bounds-the-retry [] {
 
 def main [] {
   the-recorded-answer-becomes-a-roster
+  both-cli-formats-produce-the-same-roster
   each-generate-replaces-the-file-by-rename
   the-tip-the-answer-was-taken-at-travels-with-it
   a-key-announced-unchanged-is-listed-once

@@ -42,6 +42,7 @@ fn the_shipped_rules_ship_what_was_asked_for() {
         r#""ns":"LeiosNotify.Remote.Receive.BlockAnnouncement""#,
         r#""ns":"LeiosFetch.Client.BlockAcquired""#,
         r#""ns":"LeiosFetch.Client.BlockTxsAcquired""#,
+        r#""ns":"Leios.AdaptiveEndorsements.Sample""#,
         r#""ns":"Leios.VoteState.Certified""#,
         r#""ns":"Forge.Loop.ForgedEndorserBlock""#,
         r#""ns":"Leios.VoteState.VoteAdded""#,
@@ -369,6 +370,7 @@ fn defaults_select_voting_events_and_skip_unrelated_events() {
     for ns in [
         "Consensus.LeiosKernel.Certified",
         "Consensus.LeiosPeer.Announcement",
+        "Leios.AdaptiveEndorsements.SampleExtra",
         "Leios.VoteState.Debug",
         "LeiosFetch.Server.BlockServed",
         "LeiosNotify.Remote.Send.RequestNext",

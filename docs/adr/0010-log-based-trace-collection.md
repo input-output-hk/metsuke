@@ -25,6 +25,12 @@ Configured roots constrain inherited defaults. Explicit selections outside
 those roots remain an error. The agent warns about legacy-only filters at
 startup.
 
+## Adaptive endorsements (2026-12-18)
+
+Select `Leios.AdaptiveEndorsements.Sample` to link each capacity decision
+to its endorser block. A Prometheus scrape can miss intermediate changes
+and has no block hash.
+
 ## Context
 
 ADR 0007 refused the journal because the agent "may eventually run on mainnet
