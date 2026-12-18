@@ -116,7 +116,7 @@ upload_url = "https://metsuke.example.org/v1/submit"
 # namespace_roots = ["ChainDB", "Forge", "Leios", "LeiosDB", "LeiosFetch", "LeiosNotify"]
 #
 # Prefixes to ship.
-# namespaces = ["ChainDB.AddBlockEvent.AddedToCurrentChain", "ChainDB.AddBlockEvent.SwitchedToAFork", "Forge.Loop.AdoptedBlock", "Forge.Loop.ForgedBlock", "Forge.Loop.ForgedEndorserBlock", "Leios.Voting", "Leios.VoteState.VoteAdded", "Leios.VoteState.Certified", "Leios.VoteState.QuorumMissed", "LeiosDB.Stats", "LeiosFetch.Client", "LeiosNotify.Remote.Receive.BlockAnnouncement"]
+# namespaces = ["ChainDB.AddBlockEvent.AddedToCurrentChain", "ChainDB.AddBlockEvent.SwitchedToAFork", "Forge.Loop.AdoptedBlock", "Forge.Loop.ForgedBlock", "Forge.Loop.ForgedEndorserBlock", "Leios.AdaptiveEndorsements.Sample", "Leios.Voting", "Leios.VoteState.VoteAdded", "Leios.VoteState.Certified", "Leios.VoteState.QuorumMissed", "LeiosDB.Stats", "LeiosFetch.Client", "LeiosNotify.Remote.Receive.BlockAnnouncement"]
 #
 # Prefixes to drop from the selection.
 # exclude_namespaces = []

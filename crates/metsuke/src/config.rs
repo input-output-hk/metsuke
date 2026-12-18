@@ -307,6 +307,7 @@ fn default_log_namespaces() -> Vec<String> {
         "Forge.Loop.AdoptedBlock".to_string(),
         "Forge.Loop.ForgedBlock".to_string(),
         "Forge.Loop.ForgedEndorserBlock".to_string(),
+        "Leios.AdaptiveEndorsements.Sample".to_string(),
         "Leios.Voting".to_string(),
         "Leios.VoteState.VoteAdded".to_string(),
         "Leios.VoteState.Certified".to_string(),

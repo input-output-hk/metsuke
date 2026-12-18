@@ -107,6 +107,7 @@ fn a_log_section_naming_only_the_host_s_paths_takes_the_shipped_defaults() {
             "Forge.Loop.AdoptedBlock",
             "Forge.Loop.ForgedBlock",
             "Forge.Loop.ForgedEndorserBlock",
+            "Leios.AdaptiveEndorsements.Sample",
             "Leios.Voting",
             "Leios.VoteState.VoteAdded",
             "Leios.VoteState.Certified",

@@ -12,8 +12,7 @@ The respin's `TraceOptions` match `nix/fixtures/leios-preprod-node-config.json`.
 The deployed config enables
 `LeiosNotify.Remote.Receive.BlockAnnouncement` at Debug and `Leios` at Info.
 The latter suppresses `Leios.Voting.EbTxValidated`, a Debug event per transaction.
-The agent forwards it if the node emits it. The default selection omits
-`Leios.AdaptiveEndorsements.Sample`.
+The agent forwards it if the node emits it.
 
 | Observation | Event | Fields |
 | --- | --- | --- |
@@ -21,6 +20,7 @@ The agent forwards it if the node emits it. The default selection omits
 | Body and closure | `LeiosFetch.Client.BlockAcquired` and `BlockTxsAcquired` | `ebHash`, `slot`, `age` |
 | Vote decision | `Leios.Voting.Voted` or `NotVoted` | `ebHash`, `rbHash` on a vote, `reason` on a refusal |
 | Quorum | `Leios.VoteState.VoteAdded`, `Certified`, `QuorumMissed` | `rbHash` |
+| Adaptive endorsement decision | `Leios.AdaptiveEndorsements.Sample` | `ebHash`, `slot`, `certifiable`, `quorumReached`, `capacityScale` |
 | Adopted RB announcing an EB | `ChainDB.AddBlockEvent.AddedToCurrentChain` or `SwitchedToAFork` | `block.hash` and `announces` in the same `leiosBlocks[]` entry |
 | EB forged | `Forge.Loop.ForgedEndorserBlock` | `endorserBlock.hash`, `rankingBlock` |
 | Certificate in a forged RB | `Forge.Loop.ForgedBlock` | optional `certifiedEndorserBlock` |

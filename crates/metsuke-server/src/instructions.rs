@@ -943,6 +943,7 @@ fn trace_config() -> String {
     "Forge.Loop.AdoptedBlock": { "severity": "Info", "maxFrequency": 0 },
     "Forge.Loop.ForgedBlock": { "severity": "Info", "maxFrequency": 0 },
     "Forge.Loop.ForgedEndorserBlock": { "severity": "Info", "maxFrequency": 0 },
+    "Leios.AdaptiveEndorsements.Sample": { "severity": "Info", "maxFrequency": 0 },
     "Leios.Voting": { "severity": "Info", "maxFrequency": 0 },
     "Leios.VoteState.VoteAdded": { "severity": "Debug", "maxFrequency": 0 },
     "Leios.VoteState.Certified": { "severity": "Info", "maxFrequency": 0 },

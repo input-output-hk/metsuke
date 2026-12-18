@@ -398,6 +398,7 @@ pkgs.testers.runNixOSTest {
         ]
         # Keep received announcements and omit database writes.
         assert any(line["ns"] == "LeiosNotify.Remote.Receive.BlockAnnouncement" for line in lines)
+        assert any(line["ns"] == "Leios.AdaptiveEndorsements.Sample" for line in lines)
         assert not any(line["ns"] == "LeiosDB.WriteJobDone" for line in lines)
 
     with subtest("the contrib unit runs the agent on a host that is not NixOS"):

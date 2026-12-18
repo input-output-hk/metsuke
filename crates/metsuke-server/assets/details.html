@@ -156,6 +156,10 @@ and <code>Consensus.LeiosPeer</code> rules. To restore defaults, remove
 Keep your source settings. For custom filters, see
 <a href="{{FILES_PREFIX}}config.example.toml">the example</a>.</p>
 
+<p>Agent 0.2.4 collects <code>Leios.AdaptiveEndorsements.Sample</code> by
+default. On 0.2.3 or with custom filters, add it to the full
+<code>namespaces</code> list. Keep the other entries.</p>
+
 <p><strong>Node.</strong> Merge missing settings into <code>TraceOptions</code>.
 Keep unrelated entries and the root settings. Received block announcements
 need Debug. <code>maxFrequency: 0</code> disables rate limiting.</p>

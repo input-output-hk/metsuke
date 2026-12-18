@@ -9,7 +9,7 @@ by metsuke-4zo.107, which made a prefix match on segment boundaries, by
 metsuke-4zo.116, which made a journalctl that never follows fail the start, and
 by the exclusion rule below, which subtracts from what the prefixes select.
 
-## Trace selection update (2026-12-17)
+## Trace selection update (2026-12-18)
 
 The original mapping below describes older nodes. The agent defaults in
 `contrib/config.example.toml` now match the node configuration snippet.
@@ -19,7 +19,9 @@ Archive queries still read those events.
 Select the full `Leios.Voting` prefix. The node's Info threshold suppresses
 Debug transaction events. If an operator enables them, the agent forwards
 them unless explicitly excluded. Limit vote state to votes added, quorum
-certification and missed quorum.
+certification and missed quorum. Select `Leios.AdaptiveEndorsements.Sample`
+to link each capacity decision to its endorser block. A Prometheus scrape
+can miss intermediate changes and has no block hash.
 
 Configured roots constrain inherited defaults. Explicit selections outside
 those roots remain an error. The agent warns about legacy-only filters at

@@ -227,10 +227,11 @@ capture=$(for i in 1 2 3; do
   grep -q '"ns":"Forge.Loop.ForgedEndorserBlock"' "$out" || continue
   grep -q '"ns":"LeiosNotify.Remote.Receive.BlockAnnouncement"' "$out" || continue
   grep -q '"ns":"Leios.VoteState.Certified"' "$out" || continue
+  grep -q '"ns":"Leios.AdaptiveEndorsements.Sample"' "$out" || continue
   echo "$(grep -o '"ns":"Leios[^"]*"' "$out" | sort -u | wc -l) $out"
 done | sort -rn | head -1 | cut -d' ' -f2)
 [ -n "$capture" ] || {
-  echo "error: no node forged, received and certified EBs, see $workdir/node*.stdout" >&2
+  echo "error: no node recorded EB forging, receipt, certification and adaptive sampling, see $workdir/node*.stdout" >&2
   exit 1
 }
 
@@ -263,13 +264,12 @@ window_edge() {
 # diagnostics, NodeConfiguration and the Reflection.* traces.
 startup_end=$(window_edge "the startup window's end" first '"ns":"LeiosDB.Stats"')
 
-# The Leios round: from the first EB forged or announced to the last
-# certification. Unfiltered within the window. What the fixture is for is exercising
-# metsuke's namespace selection against everything the node
-# emits alongside the traces that are wanted.
+# The next block can trigger an adaptive sample after the final certification.
+# Keep both events and every intervening line.
 leios_start=$(window_edge "the Leios window's start" first \
   '"ns":"Forge.Loop.ForgedEndorserBlock"\|"ns":"LeiosNotify.Remote.Receive.BlockAnnouncement"')
-leios_end=$(window_edge "the Leios window's end" last '"ns":"Leios.VoteState.Certified"')
+leios_end=$(window_edge "the Leios window's end" last \
+  '"ns":"Leios.VoteState.Certified"\|"ns":"Leios.AdaptiveEndorsements.Sample"')
 
 # Both edges found and both windows cut before either is moved into place. The
 # two are one recording of one stream and are read as a pair, so a run that
