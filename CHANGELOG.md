@@ -88,7 +88,13 @@ deploy the release and the tag only a name for it, so this entry precedes a
 
 ### Unreleased
 
-Nothing since 0.3.2.
+Nothing since 0.3.3.
+
+### 0.3.3 — 2026-12-18
+
+The roster generator now reads current BLS keys from cardano-cli 11.8 and
+earlier releases. The roster format and minimum agent version (0.2.3) are
+unchanged. If pool IDs changed, follow the [respin steps](docs/deploying.md#network-respins).
 
 ### 0.3.2 — 2026-12-17
 
