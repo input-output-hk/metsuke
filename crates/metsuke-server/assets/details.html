@@ -153,12 +153,22 @@ not need it.</p>
 and <code>Consensus.LeiosPeer</code> rules. To restore defaults, remove
 <code>namespace_roots</code>,
 <code>namespaces</code> and <code>exclude_namespaces</code> from <code>[log]</code>.
-Keep your source settings. For custom filters, see
-<a href="{{FILES_PREFIX}}config.example.toml">the example</a>.</p>
+Keep your source settings.</p>
 
 <p>Agent 0.2.4 collects <code>Leios.AdaptiveEndorsements.Sample</code> by
-default. On 0.2.3 or with custom filters, add it to the full
-<code>namespaces</code> list. Keep the other entries.</p>
+default. Setting <code>namespaces</code> replaces the default list.</p>
+
+<ul>
+<li><strong>0.2.3 with default filters</strong> — Copy and uncomment the
+entire <code>namespaces</code> list from the
+<a href="{{FILES_PREFIX}}config.example.toml">example configuration</a>
+under <code>[log]</code>.</li>
+<li><strong>Custom filters</strong> — Append
+<code>Leios.AdaptiveEndorsements.Sample</code> to your existing
+<code>namespaces</code> list.</li>
+</ul>
+
+<p>Restart the agent after changing its configuration.</p>
 
 <p><strong>Node.</strong> Merge missing settings into <code>TraceOptions</code>.
 Keep unrelated entries and the root settings. Received block announcements
@@ -166,7 +176,7 @@ need Debug. <code>maxFrequency: 0</code> disables rate limiting.</p>
 
 <pre>{{traces}}</pre>
 
-<p>Restart each service whose settings changed.</p>
+<p>Restart the node if you changed its tracing settings.</p>
 
 <h2 id="pipe">The pipe</h2>
 
