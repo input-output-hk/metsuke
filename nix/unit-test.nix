@@ -365,20 +365,15 @@ pkgs.testers.runNixOSTest {
         confined(tracing, "metsuke.service", "/var/lib/metsuke", reads_journal = True)
 
     with subtest("what a node wrote to the journal reaches the spool unchanged"):
-        # Type=oneshot, so this returns when the whole recording has been
-        # written. What the agent has read by then is whatever it has read:
-        # only the properties below are asserted, never a count, so there is
-        # nothing here to lose a race with.
         tracing.succeed("systemctl start trace-replay.service")
-        # Wait on a namespace the rewards program asked for by name: which
-        # rules reach it is tests/logselect.rs, and what this waits for is that
-        # a line survived journald and journalctl to be judged by them at all.
-        # The dump is inside the retry because each attempt has to read the
-        # rows the agent has written by then, not the ones it had at the first.
+        # The agent commits each line separately and can lag behind replay.
+        # Refresh the snapshot until it contains every required namespace.
         tracing.wait_until_succeeds(
             "sqlite3 -readonly /var/lib/metsuke/spool.sqlite 'select line from log_lines'"
             " > /tmp/spooled"
-            " && grep -q '\"ns\":\"Leios.VoteState.Certified\"' /tmp/spooled"
+            " && grep -Fq '\"ns\":\"Leios.VoteState.Certified\"' /tmp/spooled"
+            " && grep -Fq '\"ns\":\"LeiosNotify.Remote.Receive.BlockAnnouncement\"' /tmp/spooled"
+            " && grep -Fq '\"ns\":\"Leios.AdaptiveEndorsements.Sample\"' /tmp/spooled"
         )
         import json
         # A spooled row is the wire line, stamped on the way in (metsuke-jfb.11),
