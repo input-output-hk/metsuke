@@ -18,8 +18,7 @@ pub const DST: &[u8] = b"METSUKE_SUBMISSION_V1_BLS_SIG_BLS12381G1_XMD:SHA-256_SS
 pub const PUBLIC_KEY_BYTES: usize = 96;
 pub const SIGNATURE_BYTES: usize = 48;
 
-/// The public key uncompressed, as the ledger has encoded it since leios
-/// rc-2026w49 (`blsKey.bksKey` is 192 bytes), and so as the roster lists it.
+/// The uncompressed public key as encoded by the ledger and listed in the roster.
 pub const REGISTERED_KEY_BYTES: usize = 192;
 
 /// The 32-byte scalar a `BlsSigningKey_bls12-381-…` TextEnvelope holds.
